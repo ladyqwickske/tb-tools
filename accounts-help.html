@@ -386,7 +386,7 @@
   <article class="step-card" id="before">
     <div class="step-head"><h2>Before you move</h2></div>
     <ul>
-      <li><strong>Nothing is lost.</strong> Every list keeps exactly the same troop counts. That's checked before anything is saved, and the move doesn't start if any count would change.</li>
+      <li><strong>Nothing is lost.</strong> Every list keeps exactly the same troop counts. That's checked before anything is saved. Only a list that can't (an outdated one, see <a href="#check">Check and move</a>) is asked about, and the move doesn't start until you've chosen.</li>
       <li><strong>Update your apps.</strong> After the move, the Android and PC apps work with accounts from the version that supports them. An older version still shows your calculator, but <strong>read-only</strong>. The move lists your devices so you can see which ones need an update. The website works right away.</li>
       <li><strong>Records named "Account - Registration" are grouped for you.</strong> A record called <em>Q S7 - Hero</em> becomes the registration <em>Hero</em> under the game account <em>Q S7</em>. Records without " - " in their name go to an account called <em>My account</em>, which you can rename or split up during the move.</li>
       <li><strong>You can go back</strong> for 30 days (see <a href="#undo">Going back</a>).</li>
@@ -406,7 +406,7 @@
     <ul>
       <li><strong>Rename</strong> an account by typing its new name, for example the name you play under.</li>
       <li><strong>Move a registration</strong> to another account, or to a new one, with the menu next to it. Use this when a record ended up under the wrong account, or when <em>My account</em> holds records of more than one game account.</li>
-      <li><strong>Troop levels differ?</strong> When records that now share an account had different troop levels or tiers to stack, you choose which are the account's. A list that stacked other tiers keeps its own stack. If a list's counts would still change, the Check step tells you which one.</li>
+      <li><strong>Troop levels differ?</strong> When records that now share an account had different troop levels or tiers to stack, you choose which are the account's: pick your troop levels <em>as they are in the game now</em>. A list that stacked from a lower tier keeps its counts by getting its own stack. Only a list that used a tier <em>above</em> the account's highest can't, and the Check step asks what to do with it.</li>
     </ul>
   </article>
 
@@ -423,7 +423,13 @@
 
   <article class="step-card" id="check">
     <div class="step-head"><span class="step-num">5</span><h2>Check and move</h2></div>
-    <p>The <strong>Check</strong> step compares every list's counts before and after. When they're all the same, press <strong>Move to accounts</strong>. If anything would change, the button stays off and the check says which list. Change your choices above, or press <strong>Not now</strong> and ask us for help.</p>
+    <p>The <strong>Check</strong> step compares every list's counts before and after. When they're all the same, press <strong>Move to accounts</strong>.</p>
+    <p>A list that used a higher tier than its account has now (often an old list, from before you chose the account's levels) can't keep its counts. The check lists it, and you choose:</p>
+    <ul>
+      <li><strong>Count with the account's levels</strong>: the list moves, and counts with the troop levels the account has now. Its counts change.</li>
+      <li><strong>Leave this list out</strong>: the list isn't moved.</li>
+    </ul>
+    <p>Or go back up and choose other troop levels for the account, or move that registration to an account of its own. <strong>Move to accounts</strong> stays off until every list is settled.</p>
     <p>After the move, the page opens your calculator with accounts. The old <a href="calculator.html">Battle Calculator</a> page brings you there too.</p>
   </article>
 
@@ -471,7 +477,8 @@
 
   <article class="step-card help-card" id="help">
     <h2 style="font-family: var(--display); color: var(--gold-bright); margin: 0 0 8px;">Need a hand?</h2>
-    <p><strong>The check won't let you move?</strong> Press <strong>Not now</strong> (nothing is changed) and email us which list the check names.</p>
+    <p><strong>A list can't be placed?</strong> Press <strong>Not now</strong> (nothing is changed) and email us which list the check names.</p>
+    <p><strong>Want to rename a list?</strong> After the move, open it on the <strong>Lists</strong> tab, change its name and save. That works on the website and in both apps.</p>
     <p><strong>An app shows the calculator read-only?</strong> It needs an update: download the latest version from <a href="index.html#download">the home page</a> (PC) or <a href="android.html">Android App</a>.</p>
     <p>Anything else: email <a href="mailto:support@ccc-hq.com">support@ccc-hq.com</a>.</p>
     <a class="cta secondary" href="accounts.html">Open the accounts page →</a>

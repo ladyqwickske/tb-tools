@@ -48,7 +48,7 @@
       <p style="margin:0">Your records become <strong>registrations</strong> under your <strong>game accounts</strong>
         (Q, Q S7, …), and a list can be shared by several registrations of one account — each counting it with its own
         stats and formula. Below is what we made of your records; change anything that isn't right, then move.
-        Every list keeps exactly the same counts — that's checked before anything is saved.
+        Every list keeps exactly the same counts — that's checked before anything is saved; only an outdated list that can't is asked about.
         New to accounts? Read <a href="accounts-help.html">the accounts guide</a> first.</p>
       <div class="summary" id="wiz-summary" style="margin-top:10px"></div>
     </div>
@@ -516,16 +516,48 @@
       `<span>${esc(m.names.join("  +  "))}${m.name ? `<span class="sub">as “${esc(m.name)}”</span>` : ""}</span></label></li>`).join("");
     $("wiz-merges").dataset.merges = JSON.stringify(merges.map((m) => m.names));
 
-    // The check.
+    // The check. A list that can't count as before (it counted a tier above
+    // its account's highest -- usually an outdated list, 2026-12-01): count
+    // it with the account's troop levels, or leave it out.
     const diffs = wiz.differences || [];
+    const accept = wizPlan.accept || {};
+    const open = diffs.filter((x) => x.reason === "counts_differ").map((x) => x.list);
+    const notPlaced = diffs.filter((x) => x.reason !== "counts_differ").map((x) => x.list);
+    const choices = [...new Set([...open, ...Object.keys(accept)])];
     const levelsToChoose = (wiz.level_choices || []).length;
-    $("wiz-check").innerHTML = diffs.length
-      ? `<div class="msg error" style="text-align:left"><strong>${diffs.length} list(s) wouldn't count the same yet:</strong><ul style="margin:6px 0 0 18px;padding:0">` +
-        diffs.map((x) => `<li>${esc(x.list)}${x.reason === "not_placed" ? " — not placed" : ""}</li>`).join("") +
-        `</ul>${levelsToChoose ? "Choose the troop levels of each account above, or move registrations with other levels to their own account." : ""}</div>`
-      : `<div class="msg ok">Every list counts exactly the same in the new setup.</div>`;
+    let html = "";
+    if (choices.length) {
+      html += `<p class="hint" style="margin:0 0 6px">${open.length ? `<strong>${open.length} list(s) can't count the same with the account's troop levels</strong> — ` : ""}` +
+        `they use a higher tier than their account has now, often because the list is from before. ` +
+        `Count them with the account's troop levels (their counts change), leave them out, or ` +
+        (levelsToChoose ? "choose other troop levels for the account above, or " : "") +
+        `move their registration to an account of its own.</p>` +
+        `<ul class="item-list">` + choices.map((n) =>
+          `<li><span class="grow">${esc(n)}</span><select data-accept="${esc(n)}" style="width:auto">` +
+          `<option value="">Choose…</option><option value="account">Count with the account's levels</option>` +
+          `<option value="drop">Leave this list out</option></select></li>`).join("") + `</ul>`;
+    }
+    if (notPlaced.length) {
+      html += `<div class="msg error" style="text-align:left"><strong>${notPlaced.length} list(s) couldn't be placed:</strong>` +
+        `<ul style="margin:6px 0 0 18px;padding:0">${notPlaced.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
+    }
+    if (!diffs.length) {
+      html += Object.keys(accept).length
+        ? `<div class="msg ok">Every other list counts exactly the same in the new setup.</div>`
+        : `<div class="msg ok">Every list counts exactly the same in the new setup.</div>`;
+    }
+    $("wiz-check").innerHTML = html;
+    document.querySelectorAll("[data-accept]").forEach((sel) => { sel.value = accept[sel.dataset.accept] || ""; });
     $("wiz-move").disabled = diffs.length > 0;
   }
+
+  $("wiz-check").addEventListener("change", (e) => {
+    const n = e.target.dataset.accept;
+    if (n === undefined) return;
+    wizPlan.accept = wizPlan.accept || {};
+    if (e.target.value) wizPlan.accept[n] = e.target.value; else delete wizPlan.accept[n];
+    resuggest();
+  });
 
   $("wiz-accounts").addEventListener("change", (e) => {
     const t = e.target;
@@ -573,7 +605,7 @@
       "\n\nYou can go back to the classic setup for 30 days.")) return;
     $("wiz-move").disabled = true;
     try {
-      const { res, body } = await api("/calc/v3/move", { data: wiz.data, origins: wiz.origins, classic_updated_at: wiz.classic_updated_at });
+      const { res, body } = await api("/calc/v3/move", { data: wiz.data, origins: wiz.origins, classic_updated_at: wiz.classic_updated_at, plan: wizPlan });
       if (handleAccessError(res, body)) return;
       if (res.status === 409 && body.error === "counts_differ") {
         wiz.differences = body.differences;
