@@ -319,6 +319,7 @@
   <div class="msg hidden" id="status-msg" role="status"></div>
 
   <section id="app" class="hidden">
+    <div class="msg hidden" id="accounts-offer" role="status"></div>
     <div class="tabs" role="tablist">
       <!-- Same order as the desktop app: Setup (until 2026-11-19 "Registration": too long for the phone app's tab), then lists, then results. -->
       <button class="tab" role="tab" data-tab="records" aria-selected="false">Setup</button>
@@ -566,6 +567,12 @@
         : await api("/calc/web/load", {});
       if (handleAccessError(res, body)) return;
       if (!res.ok) throw new Error(errorText(res, body));
+      // On the new setup with accounts (2026-12-01): that's its own page.
+      if (body.model === "accounts") {
+        location.replace(ADMIN_USER ? `accounts.html?user=${encodeURIComponent(ADMIN_USER)}` : "accounts.html");
+        return;
+      }
+      if (!ADMIN_USER) offerAccounts();
       catalog = body.catalog;
       adopt(body);
       $("status-msg").classList.add("hidden");
@@ -578,6 +585,18 @@
     } catch (err) {
       showMessage($("status-msg"), esc(err.message || "Something went wrong."), "error");
     }
+  }
+
+  // Moving to accounts (accounts.html) is offered to admins only until the
+  // Android and PC apps work with accounts.
+  async function offerAccounts() {
+    try {
+      const { body } = await api("/account/status", {});
+      if (!body || !body.is_admin) return;
+      showMessage($("accounts-offer"), `<strong>New: your calculator with game accounts.</strong> ` +
+        `Records become registrations under your accounts, and one list can serve several of them. ` +
+        `<a href="accounts.html">Have a look</a> — nothing changes until you choose to move. (Admins only for now.)`);
+    } catch (err) { /* just no offer */ }
   }
 
   function adopt(body) {

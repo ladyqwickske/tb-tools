@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Battle Calculator — Q's TB Tools</title>
+<meta name="description" content="The TB-Tools Battle Calculator with accounts: your game accounts, their registrations and shared lists." />
+<meta name="theme-color" content="#05060a" />
+<link rel="icon" href="tools-logo.png" />
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="session.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="calc.css" />
+<link rel="stylesheet" href="site-nav.css" />
+<script src="site-nav.js" defer></script>
+</head>
+<body>
+<header class="site-header" data-page="calculator">
+  <a class="site-brand" href="index.html"><img src="tools-logo.png" alt="" /><span>Q's TB Tools</span></a>
+  <button type="button" class="site-menu-toggle" aria-expanded="false" aria-controls="site-nav">&#9776; Menu</button>
+  <ul class="site-nav" id="site-nav">
+    <li><a href="index.html" data-page="index">Home</a></li>
+    <li><a href="index.html#download">Download</a></li>
+    <li><a href="index.html#pricing">Pricing</a></li>
+    <li><a href="install.html" data-page="install">Installation Guide</a></li>
+    <li><a href="android.html" data-page="android">Android App</a></li>
+    <li><a href="calculator.html" data-page="calculator">Battle Calculator</a></li>
+    <li><a href="lists.html" data-page="lists">My Battle Lists</a></li>
+    <li><a href="devices.html" data-page="devices subscribe subscribe-success">My Account</a></li>
+    <li class="site-admin" hidden><a href="admin.html" data-page="admin">Admin</a></li>
+  </ul>
+</header>
+
+<main>
+  <h1 id="page-title">Battle Calculator</h1>
+  <p class="sub" id="intro">Sign in with the Google account you use in TB-Tools.</p>
+  <div class="msg admin-banner hidden" id="admin-banner" role="status"></div>
+
+  <div id="g_id_signin_container"></div>
+  <div class="msg hidden" id="status-msg" role="status"></div>
+
+  <!-- ── Moving to the new setup (classic users) ─────────────────── -->
+  <section id="wizard" class="hidden">
+    <div class="wiz-step">
+      <h2>Your calculator with accounts</h2>
+      <p style="margin:0">Your records become <strong>registrations</strong> under your <strong>game accounts</strong>
+        (Q, Q S7, …), and a list can be shared by several registrations of one account — each counting it with its own
+        stats and formula. Below is what we made of your records; change anything that isn't right, then move.
+        Every list keeps exactly the same counts — that's checked before anything is saved.</p>
+      <div class="summary" id="wiz-summary" style="margin-top:10px"></div>
+    </div>
+
+    <div class="wiz-step hidden" id="wiz-devices-step">
+      <h2>Your devices</h2>
+      <p class="hint" style="margin:0 0 6px">After the move, the apps below show your calculator <strong>read-only</strong>
+        until they're updated to a version with accounts. This website works right away.</p>
+      <ul class="item-list devices" id="wiz-devices"></ul>
+    </div>
+
+    <div class="wiz-step">
+      <h2>1. Your game accounts</h2>
+      <p class="hint" style="margin:0">Rename an account, or move a registration to another account (or a new one).
+        Registrations of one account share its troop levels and tiers to stack.</p>
+      <div id="wiz-accounts"></div>
+    </div>
+
+    <div class="wiz-step hidden" id="wiz-orphans-step">
+      <h2>2. Lists without a record</h2>
+      <p class="hint" style="margin:0">These lists use a record that no longer exists, so they count nothing today.
+        Put them under a registration to keep them — or leave them out.</p>
+      <ul class="item-list" id="wiz-orphans" style="margin-top:8px"></ul>
+    </div>
+
+    <div class="wiz-step hidden" id="wiz-merges-step">
+      <h2>3. The same list for several registrations</h2>
+      <p class="hint" style="margin:0">These lists pick the same troops, each for another registration. Tick one to make
+        it a single shared list: a change to its troops then applies to all of them, while each registration keeps its
+        own formula. Optional.</p>
+      <ul class="item-list" id="wiz-merges" style="margin-top:8px"></ul>
+    </div>
+
+    <div class="wiz-step">
+      <h2>Check</h2>
+      <div id="wiz-check"></div>
+      <div class="actions">
+        <button class="btn" id="wiz-move">Move to accounts</button>
+        <span class="spacer"></span>
+        <a class="btn ghost" href="calculator.html" style="text-decoration:none;display:inline-block;padding:11px 16px;font-family:var(--utility);font-size:0.82rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold-bright);border:1px solid var(--panel-line);border-radius:3px">Not now</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── The calculator with accounts ───────────────────────────── -->
+  <section id="app" class="hidden">
+    <div class="account-bar">
+      <span class="label">Game account</span>
+      <select id="account-select" aria-label="Game account"></select>
+      <button class="btn ghost small" id="account-new">+ New</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="results" aria-selected="true">Results</button>
+      <button class="tab" role="tab" data-tab="lists" aria-selected="false">Lists</button>
+      <button class="tab" role="tab" data-tab="regs" aria-selected="false">Registrations</button>
+      <button class="tab" role="tab" data-tab="account" aria-selected="false">Account</button>
+      <button class="tab" role="tab" data-tab="reverse" aria-selected="false">Reverse</button>
+    </div>
+    <div class="msg hidden" id="app-msg" role="status"></div>
+
+    <!-- Results: a registration, then one of its lists -->
+    <div id="panel-results" role="tabpanel">
+      <div id="results-empty" class="msg hidden"></div>
+      <div id="results-body" class="hidden">
+        <div class="grid-2">
+          <label class="field"><span>Registration</span><select id="results-reg"></select></label>
+          <label class="field"><span>List</span><select id="results-list"></select></label>
+        </div>
+        <div class="actions" style="margin-top:8px">
+          <button class="btn ghost small" id="results-edit">Edit list</button>
+          <button class="btn ghost small hidden" id="results-send">Send to member…</button>
+        </div>
+        <div class="tabs small" role="tablist" style="margin-top:10px">
+          <button class="tab" role="tab" id="rtab-troops" aria-selected="true">Troops</button>
+          <button class="tab" role="tab" id="rtab-order" aria-selected="false">Battle order</button>
+        </div>
+        <div id="results-troops"></div>
+        <div id="results-order" class="hidden"></div>
+      </div>
+    </div>
+
+    <!-- Lists: shared within the account -->
+    <div id="panel-lists" role="tabpanel" class="hidden">
+      <div class="toolbar">
+        <select id="list-select" aria-label="List to edit"></select>
+      </div>
+      <p class="hint sent-by hidden" id="list-sent-by"></p>
+      <label class="field"><span>List name</span>
+        <input type="text" id="list-name" maxlength="80" autocomplete="off" placeholder="e.g. Monsters push" />
+      </label>
+
+      <div class="section-title"><span>Used by</span></div>
+      <p class="hint" style="margin-top:0">Tick the registrations that use this list. Each counts it with its own stats —
+        and its own formula unless you pick one here.</p>
+      <table class="use-table" id="list-uses"></table>
+
+      <div class="section-title"><span>Tiers to stack</span></div>
+      <p class="hint" style="margin-top:0">From the account's highest tier. Leave "Account's" to follow the account.</p>
+      <div class="levels-grid" id="list-stack"></div>
+      <div class="switches">
+        <label><input type="checkbox" id="list-mercs" /> Mercenaries</label>
+        <label><input type="checkbox" id="list-siege" /> Siege (Josephine)</label>
+      </div>
+
+      <div class="section-title"><span>Troops to use</span><button type="button" id="list-clear">Clear</button></div>
+      <div id="picker"></div>
+
+      <div class="actions">
+        <button class="btn" id="list-save">Save list</button>
+        <span class="spacer"></span>
+        <button class="btn danger hidden" id="list-delete">Delete list</button>
+      </div>
+      <div class="preview" id="list-preview"></div>
+    </div>
+
+    <!-- Registrations: the stats per captain (or combination) -->
+    <div id="panel-regs" role="tabpanel" class="hidden">
+      <div class="toolbar">
+        <select id="reg-select" aria-label="Registration to edit"></select>
+      </div>
+      <p class="hint sent-by hidden" id="reg-sent-by"></p>
+      <div class="grid-2">
+        <label class="field"><span>Registration name</span>
+          <input type="text" id="reg-name" maxlength="80" autocomplete="off" placeholder="e.g. Hero, or Helen + Farhad" />
+        </label>
+        <label class="field"><span>Formula for its lists</span><select id="reg-formula"></select></label>
+      </div>
+      <p class="hint" id="reg-formula-desc"></p>
+      <div class="section-title"><span>Capacity</span></div>
+      <div class="grid-4" id="capacity-fields"></div>
+      <div class="section-title"><span>Troop stats (top tier)</span></div>
+      <p class="hint" style="margin-top:0">Strength and health per unit, as shown in the game. The four Monsters share Kraken's stats; all Mercenaries share one bonus.</p>
+      <div class="actions" style="margin-top:0">
+        <button class="btn ghost" id="reg-standard" title="Royal Lion = Monster, every other troop (and Josephine's Health) = Monster - 100">Standard</button>
+        <span class="hint" style="margin:0">Fill in the Monster (Kraken) values, then press Standard to fill in all other troops.</span>
+      </div>
+      <div id="stat-fields"></div>
+      <div class="actions">
+        <button class="btn" id="reg-save">Save registration</button>
+        <span class="spacer"></span>
+        <button class="btn danger hidden" id="reg-delete">Delete registration</button>
+      </div>
+      <div id="reg-lists-box" class="hidden">
+        <div class="section-title"><span>Its lists</span><button type="button" id="reg-new-list">+ New list</button></div>
+        <ul class="item-list" id="reg-lists"></ul>
+      </div>
+    </div>
+
+    <!-- Account: name, levels, default stack -->
+    <div id="panel-account" role="tabpanel" class="hidden">
+      <label class="field"><span>Account name</span>
+        <input type="text" id="acc-name" maxlength="80" autocomplete="off" placeholder="e.g. Q S7" />
+      </label>
+      <div class="section-title"><span>Troop levels</span></div>
+      <p class="hint" style="margin-top:0">Your highest tier per troop type, and how many tiers you stack from it —
+        every list of this account uses these unless the list sets its own stack.</p>
+      <div class="levels-grid" id="acc-levels"></div>
+      <label class="field" style="margin-top:12px"><span>Registration shown first</span><select id="acc-default-reg"></select></label>
+      <p class="hint">Troop training (captains and outfits) is set in the TB-Tools app.</p>
+      <div class="actions">
+        <button class="btn" id="acc-save">Save account</button>
+        <span class="spacer"></span>
+        <button class="btn danger" id="acc-delete">Delete account</button>
+      </div>
+      <div class="wiz-step hidden" id="undo-box">
+        <h2>Go back to the classic setup</h2>
+        <p class="hint" style="margin:0 0 8px" id="undo-text"></p>
+        <button class="btn danger" id="undo-go">Go back</button>
+      </div>
+    </div>
+
+    <!-- Reverse stack (leadership from a registration) -->
+    <div id="panel-reverse" role="tabpanel" class="hidden">
+      <p class="hint" style="margin:0 2px 12px">Reverse stack: troop counts per G level from your Leadership alone — troop stats don't matter here.</p>
+      <div class="stack rs-form">
+        <label class="field" id="rs-reg-field"><span>Take Leadership from registration</span>
+          <select id="rs-reg"></select>
+        </label>
+        <div class="grid-2">
+          <label class="field"><span>Highest G level</span><select id="rs-level"></select></label>
+          <label class="field"><span>Total Leadership</span>
+            <input type="text" inputmode="numeric" class="num" id="rs-leadership" autocomplete="off" placeholder="e.g. 200000" />
+          </label>
+        </div>
+      </div>
+      <div class="rs-include">
+        <div class="section-title"><span>Troops to include</span></div>
+        <p class="hint">Tap the levels you have of each kind. The counts stay the same; counts for levels you leave out are greyed out.</p>
+        <div id="rs-include"></div>
+      </div>
+      <div id="rs-results"></div>
+    </div>
+
+    <p class="footer-note" id="footer-note"></p>
+  </section>
+</main>
+
+<dialog id="send-dialog" aria-labelledby="send-title">
+  <h2 id="send-title">Send to member</h2>
+  <p class="hint" id="send-what" style="margin:0 0 10px"></p>
+  <input type="text" id="send-search" autocomplete="off" placeholder="Search by name — or type their Google email" />
+  <select id="send-members" size="8" aria-label="Member"></select>
+  <p class="hint">It goes straight into their calculator. Sending it again later updates their copy.</p>
+  <div class="msg hidden" id="send-msg" role="status"></div>
+  <div class="actions">
+    <button class="btn" id="send-go">Send</button>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="send-cancel">Cancel</button>
+  </div>
+</dialog>
+
+<script>
+  const GOOGLE_CLIENT_ID_WEB = "47674606892-0m90hd0cd01kijo69ssuqtn1j3igp32i.apps.googleusercontent.com";
+  const WORKER_BASE_URL = "https://auto-crypt.ccc-hq.com";
+  const ICON_BASE = "img/troops/";
+  // Moving to accounts is offered to admins only until the Android and PC
+  // apps work with accounts (ACCOUNTS_MODEL_SPEC.md §7): the apps of anyone
+  // who moves show their calculator read-only until then.
+  const OPEN_TO_EVERYONE = false;
+  const KEY_TAB = "tbtools.acc.tab";
+  const KEY_ACCOUNT = "tbtools.acc.account";
+  const NEW = "__new__";
+  const GROUPS = ["Guardsman", "Specialist", "Siege", "Monster", "Mercenary"];
+  const GROUP_TITLES = { Mercenary: "Mercenaries" };
+  const STACK_GROUPS = ["Guardsman", "Specialist", "Monster"];
+  const TIER_ORDER = [2, 1, 7, 6, 5, 4, 3];
+  const CHOOSER_TIER_LABELS = { 2: "IX", 1: "VIII" };
+  const DEFAULT_TOP = 2;
+  const CAPACITY_FIELDS = [
+    ["leadership", "Leadership", 0], ["authority", "Authority", 0],
+    ["dominance", "Dominance", 0], ["strength_epic", "Strength epic", 1],
+  ];
+  const ADMIN_USER = (new URLSearchParams(location.search).get("user") || "").trim();
+
+  let idToken = null;
+  let catalog = null;
+  let data = null;        // schema 3: { accounts, registrations, lists, deleted, last }
+  let updatedAt = null;
+  let outputs = [];       // counts per (list, registration)
+  let canSend = false;
+  let undoUntil = null;
+  let saving = false;
+  let TIER_ROWS = [];
+  let curAccount = "";
+
+  const $ = (id) => document.getElementById(id);
+  function esc(str) { const d = document.createElement("div"); d.textContent = str == null ? "" : String(str); return d.innerHTML; }
+  function fmt(n) { return n == null ? "—" : Number(n).toLocaleString(); }
+  function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+  function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  function newId(prefix) {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    return `${prefix}_${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  function showMessage(el, html, kind) {
+    el.innerHTML = html;
+    el.classList.toggle("error", kind === "error");
+    el.classList.toggle("ok", kind === "ok");
+    el.classList.remove("hidden");
+  }
+  let appMsgTimer = null;
+  function appMessage(html, kind, autoHide) {
+    clearTimeout(appMsgTimer);
+    showMessage($("app-msg"), html, kind);
+    if (autoHide) appMsgTimer = setTimeout(() => $("app-msg").classList.add("hidden"), 3500);
+  }
+
+  // ── Worker calls ─────────────────────────────────────────────
+  async function api(path, payload) {
+    const res = await fetch(`${WORKER_BASE_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_token: idToken, client: "web", ...payload }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return { res, body };
+  }
+
+  function handleAccessError(res, body) {
+    if (res.status === 401) {
+      $("app").classList.add("hidden");
+      $("wizard").classList.add("hidden");
+      showMessage($("status-msg"), "Your sign-in expired. Please sign in again.", "error");
+      TBSession.expired();
+      return true;
+    }
+    if (ADMIN_USER && res.status === 403 && body.error !== "update_required") {
+      showMessage($("status-msg"), "<strong>Only admins can open another player's calculator.</strong><br><a href=\"accounts.html\">Open your own</a>", "error");
+      return true;
+    }
+    if (res.status === 403 && body.error === "no_calc_access") {
+      showMessage($("status-msg"), body.ccc === "pending"
+        ? "<strong>Your cCc membership request is waiting for approval.</strong><br>The calculator opens here once it's approved."
+        : "<strong>This account doesn't have Battle Calculator access.</strong><br><a href=\"subscribe.html?tier=battlecalc\">Get the Battle Calculator</a>.", "error");
+      return true;
+    }
+    return false;
+  }
+  const errorText = (res, body) => body.detail || body.error || `Something went wrong (${res.status}).`;
+
+  async function loadAll() {
+    showMessage($("status-msg"), ADMIN_USER ? "Loading the player's calculator…" : "Loading your calculator…");
+    try {
+      if (ADMIN_USER) {
+        const { res, body } = await api("/admin/calc/load", { email: ADMIN_USER });
+        if (handleAccessError(res, body)) return;
+        if (!res.ok) throw new Error(errorText(res, body));
+        showPlayerBanner(body.player);
+        if (body.model !== "accounts") {
+          showMessage($("status-msg"), `This player is still on the classic setup. <a href="calculator.html?user=${encodeURIComponent(ADMIN_USER)}">Open their calculator</a>.`);
+          return;
+        }
+        catalog = body.catalog;
+        adopt(body.v3);
+        return openApp();
+      }
+      const { res, body } = await api("/calc/v3/load", {});
+      if (handleAccessError(res, body)) return;
+      if (!res.ok) throw new Error(errorText(res, body));
+      if (body.model === "accounts") {
+        catalog = body.catalog;
+        canSend = !!body.can_send;
+        undoUntil = body.undo_until || null;
+        adopt(body);
+        return openApp();
+      }
+      // Classic: the move, while it's open to this user.
+      if (!OPEN_TO_EVERYONE) {
+        const st = await api("/account/status", {});
+        if (!(st.body && st.body.is_admin)) {
+          showMessage($("status-msg"), "<strong>Accounts aren't available yet.</strong><br><a href=\"calculator.html\">Open the Battle Calculator</a>.");
+          return;
+        }
+      }
+      await startWizard();
+    } catch (err) {
+      showMessage($("status-msg"), esc(err.message || "Something went wrong."), "error");
+    }
+  }
+
+  function adopt(body) {
+    data = body.data;
+    updatedAt = body.updated_at ?? null;
+    outputs = body.lists || [];
+  }
+
+  function showPlayerBanner(player) {
+    const who = player.name || player.email;
+    $("page-title").textContent = `Battle Calculator — ${who}`;
+    document.title = `${who} — Battle Calculator (admin)`;
+    showMessage($("admin-banner"),
+      `<strong>Admin: you're working in ${esc(who)}'s calculator</strong> (${esc(player.email)}).<br>` +
+      `Everything you save goes straight into their calculator. Their troop training settings aren't shown or changed here. ` +
+      `<a href="admin-lists.html">← All players</a>`);
+  }
+
+  // ══ The move wizard ══════════════════════════════════════════
+  let wiz = null;           // the last suggestion
+  let wizPlan = null;       // what the user chose (sent back for a new suggestion)
+  let wizSeq = 0;
+  let wizTimer = null;
+
+  async function startWizard() {
+    showMessage($("status-msg"), "Preparing your accounts…");
+    await suggest(null);
+    $("status-msg").classList.add("hidden");
+    $("intro").classList.add("hidden");
+    $("wizard").classList.remove("hidden");
+  }
+
+  async function suggest(plan) {
+    const seq = ++wizSeq;
+    $("wizard").classList.add("busy-veil");
+    try {
+      const { res, body } = await api("/calc/v3/move/suggest", plan ? { plan } : {});
+      if (seq !== wizSeq) return;
+      if (handleAccessError(res, body)) return;
+      if (res.status === 409 && body.error === "already_moved") return location.reload();
+      if (!res.ok) throw new Error(errorText(res, body));
+      wiz = body;
+      wizPlan = JSON.parse(JSON.stringify(body.plan));
+      renderWizard();
+    } catch (err) {
+      showMessage($("status-msg"), esc(err.message || "Something went wrong."), "error");
+    } finally {
+      if (seq === wizSeq) $("wizard").classList.remove("busy-veil");
+    }
+  }
+  function resuggest() {
+    clearTimeout(wizTimer);
+    wizTimer = setTimeout(() => suggest(wizPlan), 250);
+  }
+
+  // The registration made from a classic record, by its record name.
+  function wizRegOf(recordName) {
+    const id = Object.keys(wiz.origins.registrations).find((rid) => wiz.origins.registrations[rid] === recordName);
+    return id ? wiz.data.registrations[id] : null;
+  }
+  function levelsText(levels) {
+    const parts = STACK_GROUPS.filter((g) => levels && levels[g] != null)
+      .map((g) => `${GROUP_TITLES[g] || g} ${CHOOSER_TIER_LABELS[levels[g]] || ({ 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII" })[levels[g]]}`);
+    return parts.join(", ") || "not set";
+  }
+
+  function renderWizard() {
+    const d = wiz.data;
+    const nLists = Object.keys(d.lists).length;
+    const shared = Object.values(d.lists).filter((l) => l.used_by.length > 1).length;
+    $("wiz-summary").innerHTML = `<span><b>${Object.keys(d.accounts).length}</b> account(s)</span>` +
+      `<span><b>${Object.keys(d.registrations).length}</b> registration(s)</span>` +
+      `<span><b>${nLists}</b> list(s)${shared ? `, ${shared} shared` : ""}</span>`;
+
+    const devices = wiz.devices || [];
+    $("wiz-devices-step").classList.toggle("hidden", !devices.length);
+    $("wiz-devices").innerHTML = devices.map((dv) =>
+      `<li class="${dv.uses_new_setup ? "" : "old"}"><span class="grow">${esc(dv.device_name || "Device")}` +
+      `<span class="sub">${esc(dv.app_version || "version unknown")}</span></span>` +
+      `<span>${dv.uses_new_setup ? "works with accounts" : "read-only until updated"}</span></li>`).join("");
+
+    // Accounts with their registrations.
+    const accountOptions = wizPlan.accounts.map((a, i) => `<option value="${i}">${esc(a.name)}</option>`).join("") +
+      `<option value="new">New account…</option>`;
+    $("wiz-accounts").innerHTML = wizPlan.accounts.map((a, i) => {
+      const choice = (wiz.level_choices || []).find((c) => c.account_name === a.name);
+      const regs = a.records.map((rn) => {
+        const reg = wizRegOf(rn);
+        const lists = reg ? Object.values(d.lists).filter((l) => l.used_by.some((u) => u.registration === reg.id)).length : 0;
+        return `<div class="reg-row"><span class="grow">${esc(reg ? reg.name : rn)}` +
+          `<span class="sub">${rn !== (reg && reg.name) ? `record “${esc(rn)}” · ` : ""}${lists} list(s)</span></span>` +
+          `<select data-move="${esc(rn)}" aria-label="Account for ${esc(rn)}">` +
+          accountOptions.replace(`value="${i}"`, `value="${i}" selected`) + `</select></div>`;
+      }).join("");
+      const levels = choice ? `<div class="wiz-choice"><strong>Troop levels differ</strong> between these records — which are this account's?` +
+        choice.options.map((o) => `<label><input type="radio" name="lv-${i}" data-levels="${i}" value="${esc(o.record)}"` +
+          `${o.records.includes(a.levels_from) ? " checked" : ""} /> <span>${esc(levelsText(o.levels))}` +
+          `<span class="source">(${esc(o.records.join(", "))})</span></span></label>`).join("") + `</div>` : "";
+      return `<div class="wiz-account"><label class="field"><span>Account name</span>` +
+        `<input type="text" maxlength="80" data-rename="${i}" value="${esc(a.name)}" /></label>${regs}${levels}</div>`;
+    }).join("");
+
+    // Lists without a record.
+    const orphans = Object.values(wiz.notes || []).filter((n) => n.reason === "record_missing").map((n) => n.list);
+    const placed = Object.keys(wizPlan.orphans || {});
+    const orphanNames = [...new Set([...orphans, ...placed])];
+    $("wiz-orphans-step").classList.toggle("hidden", !orphanNames.length);
+    const recordOptions = wizPlan.accounts.flatMap((a) => a.records.map((rn) => {
+      const reg = wizRegOf(rn);
+      return `<option value="${esc(rn)}">${esc(a.name)} · ${esc(reg ? reg.name : rn)}</option>`;
+    })).join("");
+    $("wiz-orphans").innerHTML = orphanNames.map((n) =>
+      `<li><span class="grow">${esc(n)}</span><select data-orphan="${esc(n)}" style="width:auto">` +
+      `<option value="">Leave it out</option>${recordOptions}</select></li>`).join("");
+    document.querySelectorAll("[data-orphan]").forEach((sel) => { sel.value = (wizPlan.orphans || {})[sel.dataset.orphan] || ""; });
+
+    // Merges: chosen ones (in the plan) and offered ones.
+    const chosen = (wizPlan.merges || []).map((names) => ({ names, on: true }));
+    const offered = (wiz.merge_candidates || []).map((c) => ({ names: c.classic_lists, on: false, name: c.name }));
+    const merges = [...chosen, ...offered];
+    $("wiz-merges-step").classList.toggle("hidden", !merges.length);
+    $("wiz-merges").innerHTML = merges.map((m, i) =>
+      `<li><label class="grow" style="display:flex;gap:8px;align-items:baseline;cursor:pointer">` +
+      `<input type="checkbox" data-merge="${i}"${m.on ? " checked" : ""} />` +
+      `<span>${esc(m.names.join("  +  "))}${m.name ? `<span class="sub">as “${esc(m.name)}”</span>` : ""}</span></label></li>`).join("");
+    $("wiz-merges").dataset.merges = JSON.stringify(merges.map((m) => m.names));
+
+    // The check.
+    const diffs = wiz.differences || [];
+    const levelsToChoose = (wiz.level_choices || []).length;
+    $("wiz-check").innerHTML = diffs.length
+      ? `<div class="msg error" style="text-align:left"><strong>${diffs.length} list(s) wouldn't count the same yet:</strong><ul style="margin:6px 0 0 18px;padding:0">` +
+        diffs.map((x) => `<li>${esc(x.list)}${x.reason === "not_placed" ? " — not placed" : ""}</li>`).join("") +
+        `</ul>${levelsToChoose ? "Choose the troop levels of each account above, or move registrations with other levels to their own account." : ""}</div>`
+      : `<div class="msg ok">Every list counts exactly the same in the new setup.</div>`;
+    $("wiz-move").disabled = diffs.length > 0;
+  }
+
+  $("wiz-accounts").addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.rename !== undefined) {
+      const name = t.value.trim();
+      if (name) wizPlan.accounts[Number(t.dataset.rename)].name = name;
+      return resuggest();
+    }
+    if (t.dataset.levels !== undefined) {
+      wizPlan.accounts[Number(t.dataset.levels)].levels_from = t.value;
+      return resuggest();
+    }
+    if (t.dataset.move !== undefined) {
+      const rn = t.dataset.move;
+      for (const a of wizPlan.accounts) a.records = a.records.filter((r) => r !== rn);
+      if (t.value === "new") {
+        let name = prompt("Name of the new account:", "New account");
+        if (!name || !name.trim()) return renderWizard();
+        wizPlan.accounts.push({ name: name.trim(), records: [rn] });
+      } else {
+        wizPlan.accounts[Number(t.value)].records.push(rn);
+      }
+      wizPlan.accounts = wizPlan.accounts.filter((a) => a.records.length);
+      return resuggest();
+    }
+  });
+  $("wiz-orphans").addEventListener("change", (e) => {
+    const n = e.target.dataset.orphan;
+    if (n === undefined) return;
+    wizPlan.orphans = wizPlan.orphans || {};
+    if (e.target.value) wizPlan.orphans[n] = e.target.value; else delete wizPlan.orphans[n];
+    resuggest();
+  });
+  $("wiz-merges").addEventListener("change", (e) => {
+    if (e.target.dataset.merge === undefined) return;
+    const all = JSON.parse($("wiz-merges").dataset.merges || "[]");
+    wizPlan.merges = [...document.querySelectorAll("[data-merge]")].filter((b) => b.checked).map((b) => all[Number(b.dataset.merge)]);
+    resuggest();
+  });
+  $("wiz-move").addEventListener("click", async () => {
+    if (!wiz || (wiz.differences || []).length) return;
+    const old = (wiz.devices || []).filter((d) => !d.uses_new_setup).length;
+    if (!confirm("Move your calculator to accounts?" +
+      (old ? `\n\n${old} of your device(s) will show it read-only until their app is updated.` : "") +
+      "\n\nYou can go back to the classic setup for 30 days.")) return;
+    $("wiz-move").disabled = true;
+    try {
+      const { res, body } = await api("/calc/v3/move", { data: wiz.data, origins: wiz.origins, classic_updated_at: wiz.classic_updated_at });
+      if (handleAccessError(res, body)) return;
+      if (res.status === 409 && body.error === "counts_differ") {
+        wiz.differences = body.differences;
+        return renderWizard();
+      }
+      if (res.status === 409 && body.error === "classic_changed") {
+        appMessageWizard("Your calculator changed meanwhile (another tab or device) — the suggestion is made again.");
+        return suggest(wizPlan);
+      }
+      if (!res.ok) throw new Error(errorText(res, body));
+      location.reload();
+    } catch (err) {
+      appMessageWizard(esc(err.message || "Could not move."));
+      $("wiz-move").disabled = false;
+    }
+  });
+  function appMessageWizard(html) { showMessage($("status-msg"), html, "error"); }
+
+  // ══ The calculator with accounts ══════════════════════════════
+  // (continued below)
+</script>
+<script src="accounts-app.js"></script>
+</body>
+</html>
