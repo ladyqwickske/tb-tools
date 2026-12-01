@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Accounts Guide — Q's TB Tools</title>
+<meta name="description" content="The Battle Calculator with game accounts: what changes, how to move your records and lists, and how to use accounts on the website, the Android app and the PC app." />
+<link rel="icon" href="tools-logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Spectral:ital,wght@0,500;0,600;1,400&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #05060a;
+    --panel: #0c1020;
+    --panel-line: #1c2440;
+    --gold: #d4af37;
+    --gold-bright: #f2d68f;
+    --gold-dim: #8a742f;
+    --emerald: #3d6b42;
+    --emerald-bright: #6fa373;
+    --rust: #a85c32;
+    --rust-bright: #dd9a63;
+    --ink: #e9e6da;
+    --ink-dim: #a8a692;
+    --display: 'Cinzel', serif;
+    --body: 'Spectral', serif;
+    --utility: 'Oswald', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--void);
+    color: var(--ink);
+    font-family: var(--body);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  .stars {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(1px 1px at 12% 22%, rgba(212,175,55,0.3), transparent),
+      radial-gradient(1.5px 1.5px at 78% 15%, rgba(63,111,214,0.3), transparent),
+      radial-gradient(1px 1px at 55% 75%, rgba(111,163,115,0.28), transparent),
+      radial-gradient(1px 1px at 90% 55%, rgba(212,175,55,0.2), transparent);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+  }
+  .hero {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 64px 20px 36px;
+  }
+  .eyebrow {
+    font-family: var(--utility);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    font-size: 0.76rem;
+    color: var(--emerald-bright);
+    margin: 0 0 18px;
+  }
+  .eyebrow::before, .eyebrow::after {
+    content: '✦';
+    color: var(--gold-dim);
+    margin: 0 12px;
+    font-size: 0.68rem;
+  }
+  .hero h1 {
+    font-family: var(--display);
+    font-size: clamp(1.8rem, 4vw, 2.4rem);
+    color: var(--gold-bright);
+    margin: 0 0 12px;
+    letter-spacing: 0.02em;
+  }
+  .tagline {
+    max-width: 52ch;
+    margin: 0 auto;
+    font-size: clamp(1rem, 1.6vw, 1.1rem);
+    font-style: italic;
+    color: var(--ink-dim);
+  }
+  .toc {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 30px auto 0;
+    padding: 0 clamp(20px, 6vw, 56px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+  .toc a {
+    font-family: var(--utility);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink-dim);
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    padding: 7px 16px;
+    transition: color 0.25s ease, border-color 0.25s ease;
+  }
+  .toc a:hover, .toc a:focus-visible {
+    color: var(--gold-bright);
+    border-color: var(--gold-dim);
+  }
+  .guide {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px clamp(20px, 6vw, 56px) 100px;
+  }
+  .step-card {
+    background: linear-gradient(180deg, var(--panel) 0%, #080a15 100%);
+    border: 1px solid var(--panel-line);
+    border-radius: 4px;
+    padding: 30px 32px;
+    margin-bottom: 22px;
+    position: relative;
+    scroll-margin-top: 24px;
+  }
+  .step-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 32px;
+    width: 40px; height: 3px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 14px;
+  }
+  .step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold-dim);
+    color: var(--gold-bright);
+    font-family: var(--utility);
+    font-size: 0.95rem;
+  }
+  .step-head h2 {
+    font-family: var(--display);
+    font-size: 1.25rem;
+    letter-spacing: 0.02em;
+    color: var(--gold-bright);
+    margin: 0;
+  }
+  .step-card p { color: var(--ink-dim); margin: 0 0 10px; font-size: 0.98rem; }
+  .step-card ul, .step-card ol { margin: 8px 0 10px; padding-left: 22px; color: var(--ink-dim); font-size: 0.96rem; }
+  .step-card li { margin-bottom: 6px; }
+  .step-card strong { color: var(--ink); }
+  .req-list { list-style: none; padding-left: 0; margin: 14px 0 4px; }
+  .req-list li {
+    position: relative;
+    padding-left: 26px;
+    margin-bottom: 10px;
+  }
+  .req-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--emerald-bright);
+    font-weight: 700;
+  }
+  .setting-block {
+    border-top: 1px solid var(--panel-line);
+    padding-top: 16px;
+    margin-top: 16px;
+  }
+  .setting-block:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+  .setting-block .setting-title {
+    font-family: var(--utility);
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    margin: 0 0 6px;
+  }
+  .setting-value {
+    color: var(--emerald-bright);
+    font-family: var(--utility);
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+  }
+  .note-box, .warn-box {
+    border-radius: 2px;
+    padding: 13px 18px;
+    margin: 14px 0 4px;
+    font-size: 0.9rem;
+  }
+  .note-box {
+    background: rgba(111,163,115,0.08);
+    border-left: 3px solid var(--emerald);
+    color: var(--ink-dim);
+  }
+  .note-box strong { color: var(--emerald-bright); }
+  .warn-box {
+    background: rgba(212,175,55,0.07);
+    border-left: 3px solid var(--rust);
+    color: var(--ink-dim);
+  }
+  .warn-box strong { color: var(--rust-bright); }
+  code {
+    background: #0c1020;
+    border: 1px solid var(--panel-line);
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 0.86em;
+    color: var(--gold-bright);
+  }
+  .cta {
+    display: inline-block;
+    font-family: var(--utility);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 12px 26px;
+    border-radius: 2px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .cta.primary {
+    color: var(--void);
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+  }
+  .cta.primary:hover, .cta.primary:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(212,175,55,0.25);
+  }
+  .cta.secondary {
+    color: var(--gold-bright);
+    background: transparent;
+    border: 1px solid var(--gold-dim);
+  }
+  .cta.secondary:hover, .cta.secondary:focus-visible {
+    border-color: var(--gold);
+    color: var(--gold-bright);
+    background: rgba(212,175,55,0.08);
+  }
+  .download-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .help-card {
+    text-align: center;
+    border-style: dashed;
+  }
+  .help-card p { color: var(--ink-dim); }
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid rgba(212,175,55,0.15);
+    padding: 36px 20px 46px;
+    text-align: center;
+  }
+  footer img {
+    height: 44px;
+    width: 44px;
+    object-fit: contain;
+    opacity: 0.85;
+    margin-bottom: 10px;
+  }
+  footer .foot-word {
+    font-family: var(--utility);
+    font-size: 0.7rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  footer .foot-links {
+    margin: 10px 0 0;
+    font-family: var(--utility);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  footer .foot-links a { color: var(--ink-dim); text-decoration: none; }
+  footer .foot-links a:hover { color: var(--gold-bright); }
+  :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+  .step-card h3 {
+    font-family: var(--display);
+    color: var(--gold-bright);
+    font-size: 1.1rem;
+    margin: 26px 0 8px;
+    scroll-margin-top: 24px;
+  }
+  .step-card { scroll-margin-top: 24px; }
+  /* installation video (2026-10-19) -- same player as on the home page */
+  .video-frame {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--void);
+    border: 1px solid var(--panel-line); border-radius: 2px; overflow: hidden; margin-top: 12px;
+  }
+  .video-frame iframe, .video-frame .video-poster { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-poster { cursor: pointer; padding: 0; background: #000 center / cover no-repeat; }
+  .video-poster::after {
+    content: '\25B6'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 68px; height: 48px; border-radius: 10px; background: rgba(5,6,10,0.8);
+    color: var(--gold-bright); font-size: 22px; line-height: 48px; text-align: center;
+    border: 1px solid var(--gold-dim);
+  }
+  .video-poster:hover::after, .video-poster:focus-visible::after { background: var(--gold); color: var(--void); }
+  .video-note { font-size: 0.85rem; color: var(--ink-dim); margin: 8px 0 0; }
+  /* accounts guide (2026-12-01): the three levels */
+  .step-card .levels { list-style: none; padding-left: 0; margin: 14px 0 4px; display: grid; gap: 10px; }
+  .levels li { border: 1px solid var(--panel-line); border-radius: 3px; padding: 10px 14px; background: rgba(5,6,10,0.35); color: var(--ink-dim); margin: 0; }
+  .levels li b { display: block; font-family: var(--utility); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85rem; color: var(--gold-bright); font-weight: 500; }
+  .example { font-family: var(--utility); font-size: 0.9rem; color: var(--ink); background: rgba(5,6,10,0.5); border: 1px solid var(--panel-line); border-radius: 3px; padding: 10px 14px; margin: 10px 0; overflow-x: auto; white-space: pre; line-height: 1.5; }
+</style>
+<link rel="stylesheet" href="site-nav.css" />
+<script src="site-nav.js" defer></script>
+</head>
+<body>
+<div class="stars"></div>
+<header class="site-header" data-page="accounts-help">
+  <a class="site-brand" href="index.html"><img src="tools-logo.png" alt="" /><span>Q's TB Tools</span></a>
+  <button type="button" class="site-menu-toggle" aria-expanded="false" aria-controls="site-nav">&#9776; Menu</button>
+  <ul class="site-nav" id="site-nav">
+    <li><a href="index.html" data-page="index">Home</a></li>
+    <li><a href="index.html#download">Download</a></li>
+    <li><a href="index.html#pricing">Pricing</a></li>
+    <li><a href="install.html" data-page="install">Installation Guide</a></li>
+    <li><a href="android.html" data-page="android">Android App</a></li>
+    <li><a href="calculator.html" data-page="calculator accounts accounts-help">Battle Calculator</a></li>
+    <li><a href="lists.html" data-page="lists">My Battle Lists</a></li>
+    <li><a href="devices.html" data-page="devices subscribe subscribe-success">My Account</a></li>
+    <li class="site-admin" hidden><a href="admin.html" data-page="admin">Admin</a></li>
+  </ul>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">Battle Calculator</p>
+  <h1>Game accounts, registrations and lists</h1>
+  <p class="tagline">The Battle Calculator now keeps your records and lists under your game accounts. A list can be shared by several captain line-ups, and your troop levels are set once per account. Here's what changes, how to move your records and lists (it takes a few minutes), and how to use it on the website, your phone and your PC.</p>
+</section>
+
+<nav class="toc" aria-label="Guide sections">
+  <a href="#what">What changes</a>
+  <a href="#before">Before you move</a>
+  <a href="#move">1. Move</a>
+  <a href="#accounts">2. Game accounts</a>
+  <a href="#orphans">3. Lists without a record</a>
+  <a href="#shared">4. Shared lists</a>
+  <a href="#check">5. Check and move</a>
+  <a href="#use">Using it</a>
+  <a href="#apps">In the apps</a>
+  <a href="#undo">Going back</a>
+  <a href="#help">Need help?</a>
+</nav>
+
+<main class="guide">
+
+  <article class="step-card" id="what">
+    <div class="step-head"><h2>What changes</h2></div>
+    <p>Until now the calculator had <strong>records</strong> (your stats) and <strong>lists</strong> (the troops to use), each list tied to one record. If you play several game accounts, or attack with different captains, that meant a pile of look-alike records and copies of the same list. Now there are three levels:</p>
+    <ul class="levels">
+      <li><b>Game account</b>One per Total Battle account you play, for example <em>Q S7</em>. It holds your <strong>troop levels</strong> (your highest tier per troop type) and the <strong>tiers to stack</strong>. Set them once and every registration and list of the account uses them.</li>
+      <li><b>Registration</b>Your stats for one captain or combination of captains, for example <em>Hero</em> or <em>Helen + Farhad</em>: Leadership, Authority, Dominance, the troops' Strength and Health, and the <strong>formula</strong> its lists use.</li>
+      <li><b>List</b>The troops to use. A list belongs to the account and can be <strong>used by several registrations</strong>. Each one counts it with its own stats and formula. Change the list's troops once and every registration that uses it follows.</li>
+    </ul>
+    <div class="example">Q S7                      ← game account: troop levels, tiers to stack
+├─ Hero                   ← registration: stats, formula
+├─ Helen + Farhad         ← registration
+└─ Lists: Push, Lean      ← each used by Hero, Helen + Farhad or both</div>
+    <p>A list can still differ per registration where it matters: a registration can use the list with <strong>its own formula</strong>, and with <strong>Mercenaries on or off</strong>. A list can also set its own tiers to stack instead of the account's.</p>
+  </article>
+
+  <article class="step-card" id="before">
+    <div class="step-head"><h2>Before you move</h2></div>
+    <ul>
+      <li><strong>Nothing is lost.</strong> Every list keeps exactly the same troop counts. That's checked before anything is saved, and the move doesn't start if any count would change.</li>
+      <li><strong>Update your apps.</strong> After the move, the Android and PC apps work with accounts from the version that supports them. An older version still shows your calculator, but <strong>read-only</strong>. The move lists your devices so you can see which ones need an update. The website works right away.</li>
+      <li><strong>Records named "Account - Registration" are grouped for you.</strong> A record called <em>Q S7 - Hero</em> becomes the registration <em>Hero</em> under the game account <em>Q S7</em>. Records without " - " in their name go to an account called <em>My account</em>, which you can rename or split up during the move.</li>
+      <li><strong>You can go back</strong> for 30 days (see <a href="#undo">Going back</a>).</li>
+    </ul>
+  </article>
+
+  <article class="step-card" id="move">
+    <div class="step-head"><span class="step-num">1</span><h2>Start the move</h2></div>
+    <p>Open <a href="accounts.html">the accounts page</a> and sign in with the Google account you use for TB-Tools. While you're still on the old setup, it opens the move: a page that shows what we made of your records and lists, in a few steps you can change before anything is saved.</p>
+    <p>The top shows how many game accounts, registrations and lists you'll have. If you use TB-Tools on other devices, they're listed under <strong>Your devices</strong>, with the ones that will be read-only until they're updated.</p>
+    <div class="note-box"><strong>Don't see the move?</strong> Accounts are opened up step by step. Until it's your turn the page says "Accounts aren't available yet", and you keep using <a href="calculator.html">the Battle Calculator</a> as before.</div>
+  </article>
+
+  <article class="step-card" id="accounts">
+    <div class="step-head"><span class="step-num">2</span><h2>Check your game accounts</h2></div>
+    <p>Under <strong>1. Your game accounts</strong> you see each game account with its registrations.</p>
+    <ul>
+      <li><strong>Rename</strong> an account by typing its new name, for example the name you play under.</li>
+      <li><strong>Move a registration</strong> to another account, or to a new one, with the menu next to it. Use this when a record ended up under the wrong account, or when <em>My account</em> holds records of more than one game account.</li>
+      <li><strong>Troop levels differ?</strong> When records that now share an account had different troop levels or tiers to stack, you choose which are the account's. A list that stacked other tiers keeps its own stack. If a list's counts would still change, the Check step tells you which one.</li>
+    </ul>
+  </article>
+
+  <article class="step-card" id="orphans">
+    <div class="step-head"><span class="step-num">3</span><h2>Lists without a record</h2></div>
+    <p>Only shown when you have them: lists whose record was deleted, so they count nothing today. Pick a registration to keep one under it, or leave it out to drop it.</p>
+  </article>
+
+  <article class="step-card" id="shared">
+    <div class="step-head"><span class="step-num">4</span><h2>The same list for several registrations</h2></div>
+    <p>Only shown when it applies: lists that pick the same troops, each made for another record. You probably made a copy of a list for each captain line-up. Tick one to turn the copies into <strong>one shared list</strong>: from then on, a change to its troops applies to all of them, while each registration keeps its own formula.</p>
+    <p>This is optional. Leave them unticked and they stay separate lists, each used by one registration.</p>
+  </article>
+
+  <article class="step-card" id="check">
+    <div class="step-head"><span class="step-num">5</span><h2>Check and move</h2></div>
+    <p>The <strong>Check</strong> step compares every list's counts before and after. When they're all the same, press <strong>Move to accounts</strong>. If anything would change, the button stays off and the check says which list. Change your choices above, or press <strong>Not now</strong> and ask us for help.</p>
+    <p>After the move, the page opens your calculator with accounts. The old <a href="calculator.html">Battle Calculator</a> page brings you there too.</p>
+  </article>
+
+  <article class="step-card" id="use">
+    <div class="step-head"><h2>Using the calculator with accounts</h2></div>
+    <p>At the top is the <strong>game account</strong> you're working on: pick another one there, or press <strong>+ New</strong> to add one. Below it are the tabs:</p>
+    <ul>
+      <li><strong>Results</strong>: pick a registration, then one of its lists, to see the troop counts and the battle order. <strong>Send to member…</strong> puts a list into another member's calculator.</li>
+      <li><strong>Lists</strong>: the account's lists. Under <strong>Used by</strong>, tick the registrations that use the list. For each one you can pick a <strong>formula</strong> (or keep the registration's own) and set <strong>Mercenaries</strong> to on, off or "the list's". Below that are the tiers to stack ("Account's" follows the account) and the troops to use.</li>
+      <li><strong>Registrations</strong>: a registration's name, the formula for its lists, its capacity and troop stats. <strong>Standard</strong> fills in all troops from the Monster values. Under <strong>Its lists</strong> you see the lists it uses and can start a new one.</li>
+      <li><strong>Account</strong>: the account's name, its troop levels and tiers to stack, and the registration shown first.</li>
+      <li><strong>Reverse</strong>: troop counts per G level from a registration's Leadership.</li>
+    </ul>
+    <h3>Common tasks</h3>
+    <ul>
+      <li><strong>New captains:</strong> on <strong>Registrations</strong>, make a new registration with their stats, then tick it under <strong>Used by</strong> on the lists it should use. No need to copy any list.</li>
+      <li><strong>One list, two formulas:</strong> on <strong>Lists</strong>, choose the other formula next to the registration under <strong>Used by</strong>.</li>
+      <li><strong>The same list with and without Mercenaries:</strong> set Mercenaries to <strong>Off</strong> on the list, and to <strong>On</strong> next to the registration that should use them (or the other way round).</li>
+      <li><strong>Your troops levelled up:</strong> change the troop levels once on <strong>Account</strong>. Every list of the account follows.</li>
+    </ul>
+  </article>
+
+  <article class="step-card" id="apps">
+    <div class="step-head"><h2>In the apps</h2></div>
+    <h3>Android</h3>
+    <ul>
+      <li>The <strong>Battle Calculator</strong> tab shows the game-account bar and the same tabs as the website: Results, Lists, Registrations, Account and Reverse.</li>
+      <li><strong>Write to game</strong> under Results works as before.</li>
+      <li><strong>Troop training</strong> (with the paid Battle Calculator): the account's training captains and outfits and its <strong>normal warband</strong> are set on the <strong>Account</strong> tab. <strong>Train this list</strong> under Results trains what's missing for that list, then puts the normal warband back. The separate Army tab isn't used with accounts.</li>
+    </ul>
+    <h3>PC</h3>
+    <ul>
+      <li>A <strong>Game account</strong> bar sits above the calculator's tabs, to pick, add, rename or delete an account.</li>
+      <li><strong>Setup</strong> edits a registration (with its formula) and the account's troop levels. <strong>Create a List</strong> edits a shared list, with <strong>Used by</strong> for its registrations. Results, Batting Order, Reverse and Write to Battle Screen work as before.</li>
+      <li>With the paid Battle Calculator, <strong>Training…</strong> on the account bar sets the same training captains, outfits and normal warband as on your phone.</li>
+    </ul>
+    <div class="note-box"><strong>Everything stays in sync.</strong> A change on the website, your phone or your PC shows up on the others the next time they sync, by account, registration and list. When the same thing was changed in two places, the latest change wins.</div>
+  </article>
+
+  <article class="step-card" id="undo">
+    <div class="step-head"><h2>Going back</h2></div>
+    <p>For 30 days after the move, the <strong>Account</strong> tab on the website has <strong>Go back to the classic setup</strong>. Your records and lists come back <strong>as they are at that moment</strong>, so changes you made after the move are kept. A shared list comes back as one list per registration, and the game accounts are gone.</p>
+    <div class="warn-box"><strong>After 30 days</strong> going back isn't offered any more. Try your phone and PC within that time.</div>
+  </article>
+
+  <article class="step-card help-card" id="help">
+    <h2 style="font-family: var(--display); color: var(--gold-bright); margin: 0 0 8px;">Need a hand?</h2>
+    <p><strong>The check won't let you move?</strong> Press <strong>Not now</strong> (nothing is changed) and email us which list the check names.</p>
+    <p><strong>An app shows the calculator read-only?</strong> It needs an update: download the latest version from <a href="index.html#download">the home page</a> (PC) or <a href="android.html">Android App</a>.</p>
+    <p>Anything else: email <a href="mailto:support@ccc-hq.com">support@ccc-hq.com</a>.</p>
+    <a class="cta secondary" href="accounts.html">Open the accounts page →</a>
+  </article>
+
+</main>
+
+<footer>
+  <img src="tools-logo.png" alt="Total Battle Tools" />
+  <p class="foot-word">Q's Total Battle Tools</p>
+  <p class="foot-links"><a href="index.html">TB-Tools</a> &nbsp;·&nbsp; <a href="accounts.html">Battle Calculator</a> &nbsp;·&nbsp; <a href="devices.html">Manage Subscription</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a></p>
+</footer>
+
+</body>
+</html>
