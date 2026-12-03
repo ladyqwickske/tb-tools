@@ -587,15 +587,15 @@
     }
   }
 
-  // Moving to accounts (accounts.html) is offered to admins only until the
-  // Android and PC apps work with accounts.
+  // Moving to accounts (accounts.html) is offered to admins and testers
+  // (the Worker's ACCOUNTS_TESTERS) until it's open to everyone.
   async function offerAccounts() {
     try {
       const { body } = await api("/account/status", {});
-      if (!body || !body.is_admin) return;
+      if (!body || !(body.is_admin || body.accounts_move)) return;
       showMessage($("accounts-offer"), `<strong>New: your calculator with game accounts.</strong> ` +
         `Records become registrations under your accounts, and one list can serve several of them. ` +
-        `<a href="accounts.html">Have a look</a> — nothing changes until you choose to move. (Admins only for now.)`);
+        `<a href="accounts.html">Have a look</a> — nothing changes until you choose to move. (Testers only for now.)`);
     } catch (err) { /* just no offer */ }
   }
 

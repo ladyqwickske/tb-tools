@@ -264,9 +264,9 @@
   const GOOGLE_CLIENT_ID_WEB = "47674606892-0m90hd0cd01kijo69ssuqtn1j3igp32i.apps.googleusercontent.com";
   const WORKER_BASE_URL = "https://auto-crypt.ccc-hq.com";
   const ICON_BASE = "img/troops/";
-  // Moving to accounts is offered to admins only until the Android and PC
-  // apps work with accounts (ACCOUNTS_MODEL_SPEC.md §7): the apps of anyone
-  // who moves show their calculator read-only until then.
+  // Moving to accounts is offered to admins and the testers in the Worker's
+  // ACCOUNTS_TESTERS (/account/status accounts_move, 2026-12-03) until it's
+  // open to everyone (ACCOUNTS_MODEL_SPEC.md §7).
   const OPEN_TO_EVERYONE = false;
   const KEY_TAB = "tbtools.acc.tab";
   const KEY_ACCOUNT = "tbtools.acc.account";
@@ -380,7 +380,7 @@
       // Classic: the move, while it's open to this user.
       if (!OPEN_TO_EVERYONE) {
         const st = await api("/account/status", {});
-        if (!(st.body && st.body.is_admin)) {
+        if (!(st.body && (st.body.is_admin || st.body.accounts_move))) {
           showMessage($("status-msg"), "<strong>Accounts aren't available yet.</strong><br><a href=\"calculator.html\">Open the Battle Calculator</a>.");
           return;
         }
