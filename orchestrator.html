@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Orchestrator — Q's TB Tools</title>
+<link rel="icon" href="tools-logo.png" />
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="session.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;1,400&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<!--
+  The chesttracker PC's orchestrator, from anywhere (until 2026-12 the cCc Champions Admin page →
+  🖥️ Orchestrator). Everything goes to the Champions database Worker (champions-db.ccc-hq.com):
+  getOrchestratorRemote / updateOrchestratorRemote; the PC syncs with it about every minute.
+  Who may use it: the orchestrator owners (ORCHESTRATOR_OWNERS on that Worker) and the people they
+  add under Access (getOrchestratorAccess / setOrchestratorAccess, owners only).
+  Sign-in: the usual TB-Tools Google sign-in (session.js); the Google token is also swapped once for
+  the Champions Worker's own pass (30 days, renewed while used), kept in this browser.
+-->
+<style>
+  :root {
+    --void: #05060a;
+    --panel: #0c1020;
+    --panel-2: #10152a;
+    --panel-line: #1c2440;
+    --gold: #d4af37;
+    --gold-bright: #f2d68f;
+    --gold-dim: #8a742f;
+    --emerald: #3d5a40;
+    --emerald-bright: #6fa373;
+    --danger: #c25b5b;
+    --danger-bright: #e08585;
+    --ink: #e9e6da;
+    --ink-dim: #a8a692;
+    --display: 'Cinzel', serif;
+    --body: 'Spectral', serif;
+    --utility: 'Oswald', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--void); color: var(--ink); font-family: var(--body); line-height: 1.5; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-family: var(--display); color: var(--gold-bright); font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-family: var(--utility); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--emerald-bright); margin: 22px 0 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  h2 .right { margin-left: auto; }
+  p.sub { color: var(--ink-dim); font-style: italic; margin: 0 0 16px; font-size: 0.92rem; }
+  .hidden { display: none !important; }
+  .msg { padding: 10px 14px; border: 1px solid var(--panel-line); background: var(--panel); border-radius: 3px; color: var(--ink-dim); margin: 10px 0; font-size: 0.9rem; }
+  .msg.error { border-color: var(--danger); color: var(--danger-bright); }
+  .msg.ok { border-color: var(--emerald-bright); color: #b9dcbb; }
+  .msg.warn { border-color: var(--gold-dim); color: var(--gold-bright); }
+  .note { font-size: 0.8rem; color: var(--ink-dim); font-style: italic; }
+  #g_id_signin_container { margin: 12px 0; }
+  code { font-size: 0.85em; color: var(--gold-bright); }
+
+  /* buttons and fields */
+  .btn { padding: 7px 12px; background: transparent; color: var(--ink-dim); border: 1px solid var(--panel-line); border-radius: 2px;
+         font-family: var(--utility); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+  .btn:hover:not(:disabled) { color: var(--gold-bright); border-color: var(--gold-dim); }
+  .btn.primary { color: var(--void); background: var(--gold); border-color: var(--gold); }
+  .btn.primary:hover:not(:disabled) { background: var(--gold-bright); color: var(--void); }
+  .btn.go { color: var(--emerald-bright); border-color: var(--emerald-bright); }
+  .btn.stop { color: var(--danger-bright); border-color: var(--danger); }
+  .btn.small { padding: 4px 8px; font-size: 0.64rem; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn .q { color: var(--gold-bright); }
+  input[type="text"], input[type="email"], input[type="number"], select {
+    padding: 6px 9px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink);
+    font-family: var(--body); font-size: 0.9rem; }
+  input:focus, select:focus { outline: none; border-color: var(--gold-dim); }
+  input:disabled, select:disabled { opacity: 0.5; }
+  .reset { background: none; border: none; color: var(--gold); cursor: pointer; padding: 0 3px; font-size: 0.95rem; line-height: 1; }
+  .reset:hover { color: var(--gold-bright); }
+  .wait { font-size: 0.75rem; cursor: help; }
+  .switch { position: relative; width: 38px; height: 22px; flex: none; border-radius: 999px; border: none; background: #2a3150; cursor: pointer; padding: 0; transition: background .15s; vertical-align: middle; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #cfd3d8; transition: transform .15s, background .15s; }
+  .switch[aria-checked="true"] { background: var(--gold); }
+  .switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--void); }
+  .switch:disabled { opacity: 0.4; cursor: not-allowed; }
+  .switch:focus-visible, .btn:focus-visible, .chip:focus-visible, .tabs a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+  .toggle { display: inline-flex; align-items: center; gap: 7px; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.05em; color: var(--ink-dim); white-space: nowrap; }
+
+  /* status header */
+  .hero { background: var(--panel); border: 1px solid var(--panel-line); border-top: 2px solid var(--gold-dim); border-radius: 4px; padding: 16px 18px; }
+  .hero.running, .hero.sleeping { border-top-color: var(--emerald-bright); }
+  .hero.paused { border-top-color: var(--gold); }
+  .hero.stopped, .hero.nocontact { border-top-color: var(--danger); }
+  .hero-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .state { font-family: var(--display); font-size: 1.3rem; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ink-dim); flex: none; }
+  .running .dot, .sleeping .dot { background: var(--emerald-bright); box-shadow: 0 0 0 4px rgba(111,163,115,.18); }
+  .running .dot { animation: pulse 1.6s ease-in-out infinite; }
+  .paused .dot { background: var(--gold); }
+  .stopped .dot, .nocontact .dot { background: var(--danger); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(111,163,115,0); } }
+  .hero-now { font-size: 0.98rem; margin-top: 6px; }
+  .hero-now b { color: var(--gold-bright); font-weight: 500; }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--panel-line); }
+  .fact .k { font-family: var(--utility); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
+  .fact .v { font-size: 0.88rem; }
+  .fact .v.bad { color: var(--danger-bright); }
+  .runbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .pending { margin-top: 10px; font-size: 0.82rem; color: var(--gold-bright); }
+
+  /* section tabs */
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 20px 0 4px; border-bottom: 1px solid var(--panel-line); }
+  .tabs a { padding: 8px 12px; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs a[aria-current="true"] { color: var(--gold-bright); border-bottom-color: var(--gold); }
+  .tabs a .n { color: var(--gold-dim); margin-left: 4px; }
+  .panel-intro { font-size: 0.84rem; color: var(--ink-dim); margin: 10px 0 12px; }
+
+  /* cards */
+  .cards { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 12px 14px; }
+  .card.on { box-shadow: inset 3px 0 0 var(--gold-dim); }
+  .card.live { box-shadow: inset 3px 0 0 var(--emerald-bright); }
+  .card.off { opacity: 0.8; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .name { font-family: var(--utility); font-size: 1.02rem; letter-spacing: 0.03em; color: var(--ink); min-width: 150px; }
+  .badge { font-family: var(--utility); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 2px; white-space: nowrap; }
+  .badge.on { background: rgba(111,163,115,.16); color: #9ccf9f; }
+  .badge.live { background: var(--emerald-bright); color: var(--void); }
+  .badge.off { background: transparent; color: var(--ink-dim); border: 1px solid var(--panel-line); }
+  .badge.wait { background: rgba(212,175,55,.14); color: var(--gold-bright); }
+  .meta { font-size: 0.82rem; color: var(--ink-dim); white-space: nowrap; }
+  .meta b { color: var(--ink); font-weight: 500; }
+  .meta.stale { color: var(--gold-bright); }
+  .actions { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .settings { display: flex; gap: 10px 22px; flex-wrap: wrap; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--panel-line); }
+  .field { display: inline-flex; align-items: center; gap: 7px; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.05em; color: var(--ink-dim); white-space: nowrap; }
+  .sub-line { font-size: 0.8rem; color: var(--ink-dim); margin-top: 6px; }
+  .empty { color: var(--ink-dim); font-style: italic; padding: 10px 0; }
+  .tool { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 12px 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* resource chips */
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin-top: 12px; }
+  .chips.dim { opacity: .55; }
+  .chip { display: flex; align-items: center; gap: 8px; text-align: left; background: var(--panel-2); border: 1px solid var(--panel-line); color: var(--ink-dim); border-radius: 3px; padding: 6px 10px; font-size: 0.84rem; cursor: pointer; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip:hover { border-color: var(--gold-dim); color: var(--ink); }
+  .chip .tick { flex: none; width: 15px; height: 15px; border-radius: 3px; border: 1.5px solid #3a4466; display: grid; place-items: center; font-size: 10px; line-height: 1; color: transparent; }
+  .chip[aria-pressed="true"] { background: rgba(212,175,55,.09); border-color: var(--gold-dim); color: var(--gold-bright); }
+  .chip[aria-pressed="true"] .tick { background: var(--gold); border-color: var(--gold); color: var(--void); }
+  .missing { margin-top: 10px; padding: 10px 14px; border: 1px dashed var(--panel-line); border-radius: 4px; font-size: 0.82rem; color: var(--ink-dim); }
+
+  /* activity */
+  .log { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; }
+  .log-row { display: grid; grid-template-columns: 150px 1fr; gap: 4px 14px; padding: 8px 12px; border-top: 1px solid var(--panel-line); font-size: 0.86rem; }
+  .log-row:first-child { border-top: 0; }
+  .log-row .when { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+  .log-row .what b { font-weight: 500; color: var(--ink); }
+  .log-row .res { color: var(--ink-dim); font-size: 0.8rem; }
+  .log-row .res.waiting { color: var(--gold-bright); }
+
+  /* access */
+  .people { display: flex; flex-direction: column; gap: 6px; }
+  .person { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 8px 12px; }
+  .person .email { flex: 1; word-break: break-all; }
+  .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .add input { flex: 1 1 260px; }
+
+  @media (max-width: 640px) {
+    .controls { margin-left: 0; width: 100%; }
+    .actions { margin-left: 0; width: 100%; }
+    .name { min-width: 0; }
+    .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .log-row { grid-template-columns: 1fr; }
+  }
+</style>
+<link rel="stylesheet" href="site-nav.css" />
+<script src="site-nav.js" defer></script>
+</head>
+<body>
+<header class="site-header" data-page="orchestrator">
+  <a class="site-brand" href="index.html"><img src="tools-logo.png" alt="" /><span>Q's TB Tools</span></a>
+  <button type="button" class="site-menu-toggle" aria-expanded="false" aria-controls="site-nav">&#9776; Menu</button>
+  <ul class="site-nav" id="site-nav">
+    <li><a href="index.html" data-page="index">Home</a></li>
+    <li><a href="index.html#download">Download</a></li>
+    <li><a href="index.html#pricing">Pricing</a></li>
+    <li><a href="install.html" data-page="install">Installation Guide</a></li>
+    <li><a href="android.html" data-page="android">Android App</a></li>
+    <li><a href="calculator.html" data-page="calculator">Battle Calculator</a></li>
+    <li><a href="lists.html" data-page="lists">My Battle Lists</a></li>
+    <li><a href="devices.html" data-page="devices subscribe subscribe-success">My Account</a></li>
+    <li class="site-admin" hidden><a href="admin.html" data-page="admin">Admin</a></li>
+  </ul>
+</header>
+<main>
+  <h1>Orchestrator</h1>
+  <p class="sub">The chesttracker PC's orchestrator, from anywhere. Buttons and settings reach it within about a minute while it runs; <b>Start</b> goes through the watchdog on the PC (within about 5 minutes). Settings here go on top of <code>orchestrator.json</code> without changing the file: ↺ puts a setting back to the file's value. The orchestrator reads the file when it starts: after changing the file, Stop and Start it.</p>
+  <div id="g_id_signin_container"></div>
+  <div class="msg hidden" id="gate"></div>
+
+  <section id="app" class="hidden">
+    <div class="hero" id="hero">
+      <div class="hero-top">
+        <div class="state"><span class="dot"></span><span id="stateLabel">Loading…</span></div>
+        <div class="controls">
+          <button class="btn go" data-cmd="start" title="The watchdog on the PC starts it within about 5 minutes">▶ Start</button>
+          <button class="btn" data-cmd="pause" title="No new runs start until you resume (an ongoing run finishes)">⏸ Pause</button>
+          <button class="btn" data-cmd="resume">⏯ Resume</button>
+          <button class="btn stop" data-cmd="stop" title="It stops within about a minute, also in the middle of a clan">⏹ Stop</button>
+          <button class="btn" id="reload" title="Load again (it also refreshes every 30 seconds)">↻</button>
+        </div>
+      </div>
+      <div class="hero-now" id="heroNow"></div>
+      <div class="facts" id="facts"></div>
+      <div class="pending hidden" id="pending"></div>
+    </div>
+    <div class="msg hidden" id="status" role="status"></div>
+
+    <nav class="tabs" id="tabs">
+      <a href="#clans" data-tab="clans">Clans</a>
+      <a href="#gamedata" data-tab="gamedata">Game data</a>
+      <a href="#resources" data-tab="resources">Resources</a>
+      <a href="#towers" data-tab="towers">Towers</a>
+      <a href="#stayalive" data-tab="stayalive">Stay Alive</a>
+      <a href="#activity" data-tab="activity">Activity</a>
+      <a href="#access" data-tab="access" class="hidden" id="accessTabLink">Access</a>
+    </nav>
+
+    <!-- Clans -->
+    <section data-panel="clans">
+      <h2>Clans <span class="right"><button class="btn small" id="resetAll" title="Every clan and Stay Alive account setting made here goes back to the orchestrator.json value">↺ All back to orchestrator.json</button></span></h2>
+      <div class="tool">
+        <span class="field">Run every enabled clan now</span>
+        <button class="btn" data-cmd="runnow" data-clan="*">⚡ Run all now</button>
+      </div>
+      <div class="cards" id="clans" style="margin-top:10px"></div>
+    </section>
+
+    <!-- Game data -->
+    <section data-panel="gamedata" class="hidden">
+      <h2>Game data imports</h2>
+      <p class="panel-intro">Tournament import, growth import (hero, troop and captain levels, the clan list), calendar sync and the in-game tournaments from the game journal. They run on their own schedule where switched on (Clans); run one now here.</p>
+      <div class="tool">
+        <select id="vKind" title="Which import">
+          <option value="voltron-all">All game data imports</option>
+          <option value="voltron-import">Tournament import</option>
+          <option value="voltron-growth">Growth import (levels, clan list)</option>
+          <option value="voltron-calendar">Calendar sync</option>
+          <option value="voltron-journal">In-game tournaments (journal)</option>
+        </select>
+        <select id="vClan" title="Which clan"><option value="*">Every clan (where on)</option></select>
+        <select id="vEventSel" class="hidden" title="Which in-game tournament event to import"></select>
+        <input type="text" id="vEvent" class="hidden" placeholder="Event to import again (optional)" title="Only this event (its name as on the Events page), also if it was imported before. Empty: the events not imported yet." style="width:240px">
+        <button class="btn primary" id="vRun">🛰 Run import now</button>
+      </div>
+      <div class="sub-line" id="vInfo"></div>
+      <h2>Last runs</h2>
+      <div class="cards" id="gameData"></div>
+    </section>
+
+    <!-- Resources -->
+    <section data-panel="resources" class="hidden">
+      <h2>Resource tracking <span class="note" id="resSum"></span></h2>
+      <p class="panel-intro">Who sent what in Clan Capital → History, read once a day after midnight (yesterday's donations; today's are never recorded). Changes apply at the PC's next sync; ↺ goes back to the clan's own settings on the PC.</p>
+      <div id="resources"></div>
+    </section>
+
+    <!-- Towers -->
+    <section data-panel="towers" class="hidden">
+      <h2>Tower registrations (chat)</h2>
+      <p class="panel-intro">On the towers day (the day of the chosen event type in the clan's calendar) the PC reads the clan's tower channel from the day's date marker on: every member who posted a Vault of the Ancients location gets 1 in that event (a name posted right after the Vault: that member). Channel and event type set: on. Markers: the PC posts a START marker around noon the day before and a CHECK marker at each read, so it only scrolls back to the last one.</p>
+      <div class="cards" id="towers"></div>
+    </section>
+
+    <!-- Stay Alive -->
+    <section data-panel="stayalive" class="hidden">
+      <h2>Chesttracker e-mails</h2>
+      <div class="tool" id="mainMailBox">
+        <span class="field">E-mails go to</span>
+        <input type="text" id="mainMail" style="flex:1 1 280px" placeholder="name@example.com, other@example.com">
+        <button class="btn" id="mainMailSave">Save</button>
+        <button class="reset" id="mainMailReset" title="Back to orchestrator.json">↺</button>
+      </div>
+      <div class="sub-line" id="mainMailNote"></div>
+      <h2>Stay Alive accounts</h2>
+      <p class="panel-intro">Accounts in vacation mode: logged in about every 12 hours to claim their chests and renew the Peace Shield.</p>
+      <div class="cards" id="vacation"></div>
+    </section>
+
+    <!-- Activity -->
+    <section data-panel="activity" class="hidden">
+      <h2>Recent buttons</h2>
+      <div class="log" id="recent"></div>
+      <p class="note">Start isn't listed: it goes through the watchdog.</p>
+    </section>
+
+    <!-- Access (owners) -->
+    <section data-panel="access" class="hidden">
+      <h2>Who can use this page</h2>
+      <p class="panel-intro">The owners always can; add the Google accounts of the others. They can use everything on this page except this list. Changes count at once.</p>
+      <div class="people" id="people"></div>
+      <div class="add">
+        <input type="email" id="newPerson" placeholder="their Google account e-mail" autocomplete="off">
+        <button class="btn primary" id="addPerson">Give access</button>
+      </div>
+      <div class="sub-line" id="accessNote"></div>
+    </section>
+  </section>
+</main>
+<script>
+(function () {
+  const GOOGLE_CLIENT_ID_WEB = "47674606892-0m90hd0cd01kijo69ssuqtn1j3igp32i.apps.googleusercontent.com";
+  const DB_URL = "https://champions-db.ccc-hq.com/";   // the Worker the orchestrator syncs with
+  const PASS_KEY = "tbtools.orcPass";                    // { session, email, expires } of that Worker
+  const NAV_KEY = "tbtools.navOrc";                      // site-nav.js: show the Orchestrator link
+  const REFRESH_MS = 30000;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => { const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; };
+  const attr = (t) => esc(t).replace(/"/g, "&quot;");
+  let data = null, access = null, timer = null, signedInEmail = "", tab = "clans";
+
+  // ---------------------------------------------------------------- sign-in pass of the Champions Worker
+  function readPass() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PASS_KEY) || "null");
+      if (!p || !p.session) return null;
+      if (p.expires && Date.parse(p.expires) < Date.now()) return null;
+      return p;
+    } catch (e) { return null; }
+  }
+  function writePass(p) { try { if (p) localStorage.setItem(PASS_KEY, JSON.stringify(p)); else localStorage.removeItem(PASS_KEY); } catch (e) {} }
+  function navFlag(on) { try { if (on) localStorage.setItem(NAV_KEY, signedInEmail); else localStorage.removeItem(NAV_KEY); } catch (e) {} }
+
+  async function swapGoogleToken(googleToken) {
+    const res = await fetch(DB_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: googleToken }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.session) throw new Error(body.error || "The sign-in was refused (" + res.status + ")");
+    writePass({ session: body.session, email: String(body.email || "").toLowerCase(), expires: body.sessionExpires || "" });
+  }
+
+  class NeedSignIn extends Error {}
+  class NoAccess extends Error {}
+
+  async function post(body) {
+    const pass = readPass();
+    if (!pass) throw new NeedSignIn("Sign in");
+    const res = await fetch(DB_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CCC-Session": pass.session },
+      body: JSON.stringify(body),
+    });
+    const renewed = res.headers.get("X-CCC-Session-Renew");
+    if (renewed) writePass({ ...pass, session: renewed, expires: new Date(Date.now() + 30 * 86400000).toISOString() });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) { writePass(null); throw new NeedSignIn(r.message || "Please sign in again."); }
+    if (res.status === 403) throw new NoAccess(r.message || "No access.");
+    if (!res.ok || r.success === false) throw new Error(r.message || r.error || "Request failed (" + res.status + ")");
+    return r;
+  }
+
+  function gate(html, kind) {
+    $("gate").innerHTML = html;
+    $("gate").className = "msg" + (kind ? " " + kind : "");
+  }
+
+  // ---------------------------------------------------------------- formatting
+  const fmt = (iso) => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (isNaN(d)) return esc(iso);
+    return esc(d.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+  };
+  const rel = (iso) => {
+    if (!iso) return "";
+    const min = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+    const a = Math.abs(min);
+    const t = a < 1 ? "now" : a < 60 ? a + " min" : a < 2880 ? Math.round(a / 60) + " h" : Math.round(a / 1440) + " days";
+    return t === "now" ? "now" : min > 0 ? "in " + t : t + " ago";
+  };
+  const when = (iso) => iso ? fmt(iso) + ' <span class="note">(' + esc(rel(iso)) + ")</span>" : "—";
+  const ago = (iso) => iso ? esc(rel(iso)) : "never";
+  const fresh = (iso, minutes) => iso && (Date.now() - new Date(iso).getTime()) < minutes * 60000;
+  const WAIT = ' <span class="wait" title="Saved here; the PC applies it at its next sync (about a minute)">⏳</span>';
+  const resetBtn = (scope, name, field) => '<button class="reset" title="Back to the orchestrator.json value" data-reset="' + attr(scope + "|" + name + "|" + field) + '">↺</button>';
+  const sw = (on, attrs, label, disabled) => '<button type="button" class="switch" role="switch" aria-checked="' + !!on + '"' + (label ? ' aria-label="' + attr(label) + '"' : "") + (disabled ? " disabled" : "") + " " + attrs + "></button>";
+
+  // ---------------------------------------------------------------- talking to the orchestrator
+  function status(msg, ok) {
+    const el = $("status");
+    el.className = "msg " + (ok ? "ok" : "error") + (msg ? "" : " hidden");
+    el.textContent = msg || "";
+    if (msg && ok) setTimeout(() => { if (el.textContent === msg) el.classList.add("hidden"); }, 8000);
+  }
+
+  async function load(quiet) {
+    try {
+      data = await post({ action: "getOrchestratorRemote" });
+      navFlag(true);
+      $("gate").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      render();
+    } catch (e) { handle(e, quiet); }
+    if (!timer) timer = setInterval(() => {
+      if (document.hidden || !data) return;
+      const a = document.activeElement;
+      if (a && a.closest && a.closest("#app") && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;  // don't overwrite typing
+      load(true);
+    }, REFRESH_MS);
+  }
+
+  async function loadAccess() {
+    try {
+      access = await post({ action: "getOrchestratorAccess" });
+      $("accessTabLink").classList.remove("hidden");
+      renderAccess();
+    } catch (e) {
+      access = null;
+      $("accessTabLink").classList.add("hidden");
+      if (tab === "access") showTab("clans");
+    }
+  }
+
+  function handle(e, quiet) {
+    if (e instanceof NeedSignIn) {
+      $("app").classList.add("hidden");
+      gate("Sign in with Google once more to connect to the orchestrator.", "warn");
+      TBSession.askGoogle();
+      return;
+    }
+    if (e instanceof NoAccess) {
+      navFlag(false);
+      $("app").classList.add("hidden");
+      gate(esc(signedInEmail || "This account") + " has no access to the orchestrator. Ask its owner to give you access.", "error");
+      return;
+    }
+    if (!quiet) status(e.message, false);
+  }
+
+  async function send(body, okMsg) {
+    status("");
+    try {
+      const r = await post({ action: "updateOrchestratorRemote", ...body });
+      data = r;
+      render();
+      status(okMsg || r.message, true);
+      return r;
+    } catch (e) { handle(e); }
+  }
+
+  const CONFIRM = {
+    stop: "Stop the orchestrator? It stops within about a minute, also in the middle of a clan, and stays stopped until you press Start.",
+  };
+  function command(kind, clan) {
+    if (CONFIRM[kind] && !confirm(CONFIRM[kind])) return;
+    const body = { command: kind };
+    if (clan) body.clan = clan;
+    send(body);
+  }
+
+  // A switch / interval: back to "no website setting" when it equals orchestrator.json
+  function setValue(scope, name, field, value, fileValue) {
+    return send({ set: { scope, name, field, value: value === fileValue ? null : value } });
+  }
+
+  // ---------------------------------------------------------------- the status header
+  function effectiveState() {
+    const st = data.status;
+    let state = st ? st.state : "unknown";
+    if (st && state !== "stopped" && !fresh(data.statusAt, 3)) state = "no contact";
+    return state;
+  }
+  function renderHero() {
+    const st = data.status, desired = (data.desired && data.desired.state) || "running";
+    const state = effectiveState();
+    const label = { running: "Running", sleeping: "Waiting for the next run", paused: "Paused", stopped: "Stopped", "no contact": "No contact", unknown: "Never heard from the PC" }[state] || state;
+    $("hero").className = "hero " + state.replace(" ", "");
+    $("stateLabel").textContent = label;
+    let now = "";
+    if (st && state === "running" && st.clan) now = "Now: <b>" + esc(st.clan) + "</b>" + (st.info ? " — " + esc(st.info) : "");
+    else if (st && state === "sleeping") {
+      const next = (st.clans || []).filter(c => c.enabled && c.nextRun).sort((a, b) => a.nextRun.localeCompare(b.nextRun))[0];
+      now = next ? "Next: <b>" + esc(next.name) + "</b>, " + when(next.nextRun) : (st.nextCycle ? "Next cycle: <b>" + esc(st.nextCycle) + "</b> (PC time)" : "");
+    } else if (state === "no contact") now = "The orchestrator last reported " + ago(data.statusAt) + (st && st.state ? " (it was " + esc(st.state) + ")" : "") + ". Stopped, crashed, or the PC is off or offline.";
+    else if (state === "paused") now = "No new runs start until you press Resume.";
+    $("heroNow").innerHTML = now;
+    const watchdogOk = fresh(data.watchdogAt, 20);
+    const facts = [
+      ["Last sync", ago(data.statusAt) + (st && st.host ? " · " + esc(st.host) : "")],
+      ["Running since", st && st.startedAt && state !== "stopped" ? fmt(st.startedAt) : "—"],
+      ["Watchdog", ago(data.watchdogAt) + (data.watchdog ? " · saw it " + (data.watchdog.running ? "running" : "not running") : ""), !watchdogOk],
+      ["Wanted", (desired === "stopped" ? "stopped" : "running") + (data.desired && data.desired.by ? " · " + esc(data.desired.by) + ", " + ago(data.desired.at) : "")],
+    ];
+    $("facts").innerHTML = facts.map(([k, v, bad]) => '<div class="fact"><div class="k">' + k + '</div><div class="v' + (bad ? " bad" : "") + '"' +
+      (bad ? ' title="The watchdog hasn\'t checked in for a while: Start can\'t work until it does (PC off, asleep or offline?)"' : "") + ">" + v + "</div></div>").join("");
+    const pend = data.pending || [];
+    $("pending").classList.toggle("hidden", !pend.length);
+    $("pending").innerHTML = pend.length ? "⏳ Waiting for the PC: " + pend.map(p => esc(p.type + (p.clan && p.clan !== "*" ? " " + p.clan : ""))).join(", ") : "";
+    // the button that fits the state stands out
+    document.querySelectorAll("#hero [data-cmd]").forEach(b => b.classList.remove("primary"));
+    const main = state === "paused" ? "resume" : (state === "stopped" || state === "no contact" || state === "unknown") ? "start" : null;
+    if (main) document.querySelector('#hero [data-cmd="' + main + '"]').classList.add("primary");
+  }
+
+  // ---------------------------------------------------------------- clans
+  const fileOf = (name) => (((data.status || {}).clans || []).find(c => c.name === name) || {}).file || {};
+  const overOf = (scope, name) => (((data.settings || {})[scope === "clan" ? "clans" : "vacation"]) || {})[name] || {};
+
+  function renderClans() {
+    const st = data.status || { clans: [] };
+    const clans = st.clans || [];
+    const state = effectiveState();
+    if (!clans.length) { $("clans").innerHTML = '<div class="empty">The clans show up once the orchestrator has synced with the website.</div>'; return; }
+    $("clans").innerHTML = clans.map(c => {
+      const over = overOf("clan", c.name), file = c.file || {};
+      const flag = (f) => { const has = f in over; return { has, value: has ? !!over[f] : !!file[f], waiting: has && !!c[f] !== !!over[f] }; };
+      const on = flag("enabled");
+      const live = state === "running" && st.clan === c.name;
+      const ivHas = "interval_hours" in over;
+      const iv = ivHas ? over.interval_hours : (file.interval_hours > 0 ? file.interval_hours : (st.intervalHours || ""));
+      const toggle = (f, label, title, notReady) => {
+        const s = flag(f);
+        return '<span class="toggle" title="' + attr(title + (notReady ? " (not set up in orchestrator.json)" : "")) + '">' +
+          sw(s.value, 'data-flag="clan|' + attr(c.name) + "|" + f + '"', label + " for " + c.name, notReady && !s.value) + label +
+          (s.has ? (s.waiting ? WAIT : "") + resetBtn("clan", c.name, f) : "") + "</span>";
+      };
+      const ready = c.voltronReady || {};
+      return '<div class="card ' + (live ? "live" : on.value ? "on" : "off") + '">' +
+        '<div class="row">' +
+          sw(on.value, 'data-flag="clan|' + attr(c.name) + '|enabled"', "Run " + c.name) +
+          '<span class="name">' + esc(c.name) + "</span>" +
+          (live ? '<span class="badge live">Running now</span>' : on.value ? "" : '<span class="badge off">Off</span>') +
+          (on.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : "") + (on.has ? resetBtn("clan", c.name, "enabled") : "") +
+          '<span class="meta">Last run <b>' + (c.lastRun ? fmt(c.lastRun) : "never") + "</b></span>" +
+          '<span class="meta">Next <b>' + (c.enabled ? (c.nextRun ? fmt(c.nextRun) + "</b> (" + esc(rel(c.nextRun)) + ")" : "—</b>") : "off</b>") + "</span>" +
+          '<span class="actions"><button class="btn small" data-cmd="runnow" data-clan="' + attr(c.name) + '">⚡ Run now</button></span>' +
+        "</div>" +
+        '<div class="settings">' +
+          '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
+            (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
+          toggle("voltron_import", "Tournament import", "Game data tournament import", !ready.import) +
+          toggle("voltron_growth", "Growth import", "Game data growth import (hero, troop, captain levels)") +
+          toggle("voltron_calendar", "Calendar sync", "Game calendar sync", !ready.calendar) +
+        "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  // ---------------------------------------------------------------- game data
+  function renderGameData() {
+    const clans = (data.status || {}).clans || [];
+    const vsel = $("vClan"), keep = vsel.value;
+    vsel.innerHTML = '<option value="*">Every clan (where on)</option>' + clans.map(c => '<option value="' + attr(c.name) + '">' + esc(c.name) + "</option>").join("");
+    vsel.value = [...vsel.options].some(o => o.value === keep) ? keep : "*";
+    voltronUi();
+    $("gameData").innerHTML = clans.length ? clans.map(c => {
+      const d = c.voltronDone || {}, q = c.voltronQueued || [];
+      const parts = [["import", "Tournament", c.voltron_import], ["growth", "Growth", c.voltron_growth], ["calendar", "Calendar", c.voltron_calendar], ["journal", "In-game", c.journalOn]]
+        .map(([k, label, on]) => '<span class="meta">' + label + " <b>" + (q.includes(k) ? "⏳ waiting" : on ? (d[k] ? esc(d[k]) : "—") : "off") + "</b></span>");
+      return '<div class="card"><div class="row"><span class="name">' + esc(c.name) + "</span>" + parts.join("") + "</div>" +
+        (c.journalLast ? '<div class="sub-line">Last in-game run: ' + fmt(c.journalLast.at) + " — " + esc(c.journalLast.text) + "</div>" : "") + "</div>";
+    }).join("") : '<div class="empty">No clans yet.</div>';
+  }
+
+  // In-game tournaments: the clan's events the journal import can read (sent by the PC), and its last run
+  function voltronUi() {
+    if (!data) return;
+    const journal = $("vKind").value === "voltron-journal";
+    const clanName = $("vClan").value;
+    const c = (((data.status || {}).clans) || []).find(x => x.name === clanName);
+    const events = c && Array.isArray(c.journalEvents) ? c.journalEvents : null;
+    const sel = $("vEventSel"), keep = sel.value;
+    const listed = journal && clanName !== "*" && events && events.length;
+    sel.classList.toggle("hidden", !listed);
+    $("vEvent").classList.toggle("hidden", !(journal && clanName !== "*" && !listed && !(events && !events.length)));
+    if (listed) {
+      sel.innerHTML = '<option value="">Events not imported yet</option>' + events.map(e => '<option value="' + attr(e.name) + '">' +
+        esc(e.name) + (e.end ? " (ended " + esc(e.end.slice(5)) + ")" : "") + (e.imported ? " — ✔ imported: import again" : " — not imported yet") + "</option>").join("");
+      sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
+    }
+    let line = "";
+    if (journal) {
+      if (clanName === "*") line = "Every clan where the in-game import is set up: only the events not imported yet. Pick a clan to choose an event to import again.";
+      else if (events && !events.length) line = "No in-game tournament event of " + esc(clanName) + " ended in the last days, or its in-game import is not set up.";
+      else if (!events) line = "The PC sends the list of events after its next update; until then type the event's name as on the Events page (empty: only the events not imported yet).";
+      else if (!sel.value) line = "Only the events not imported yet: nothing happens when they were all imported already. Pick an event to import it again.";
+    }
+    $("vInfo").innerHTML = line;
+  }
+  function runVoltron() {
+    const body = { command: $("vKind").value, clan: $("vClan").value || "*" };
+    if (body.command === "voltron-journal") body.event = (!$("vEventSel").classList.contains("hidden") ? $("vEventSel").value : $("vEvent").value).trim();
+    send(body);
+  }
+
+  // ---------------------------------------------------------------- resources
+  let resView = [];
+  const openKey = "orcResOpen";
+  function openSet() { try { return new Set(JSON.parse(sessionStorage.getItem(openKey) || "[]")); } catch (e) { return new Set(); } }
+  function renderResources() {
+    const st = data.status || {}, clans = st.clans || [];
+    const rAll = clans.filter(c => c.resources && c.resources.on);
+    const rMissing = clans.filter(c => !(c.resources && c.resources.on));
+    resView = rAll.map(c => {
+      const r = c.resources, over = overOf("clan", c.name), file = r.file || {};
+      const onHas = "resources_enabled" in over, typesHas = Array.isArray(over.resource_types);
+      const on = onHas ? !!over.resources_enabled : !!file.enabled;
+      const types = typesHas ? over.resource_types : (file.types || []);
+      const known = [...(r.known || [])];
+      for (const t of [...(file.types || []), ...(r.types || []), ...types]) if (!known.includes(t)) known.push(t);
+      const waiting = (onHas && !!r.enabled !== on) || (typesHas && JSON.stringify(r.types || []) !== JSON.stringify(types));
+      return { c, r, on, onHas, typesHas, chosen: new Set(types), known, waiting };
+    });
+    const dayDiff = (iso) => { if (!iso) return null; const d = new Date(iso + "T00:00:00"), t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((t - d) / 86400000); };
+    const lastRunText = (iso) => {
+      const n = dayDiff(iso);
+      if (n === null) return "never run";
+      const w = n <= 0 ? "today" : n === 1 ? "yesterday" : n < 7 ? n + " days ago" : new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: n > 300 ? "numeric" : undefined });
+      return "last run <b>" + esc(w) + "</b>";
+    };
+    const tracking = resView.filter(v => v.on).length;
+    $("resSum").textContent = rAll.length ? tracking + " of " + rAll.length + " clan" + (rAll.length === 1 ? "" : "s") + " tracking" : "";
+    const opened = openSet();
+    $("resources").innerHTML = (resView.length ? '<div class="cards">' + resView.map(v => {
+      const { c, r, on } = v, n = dayDiff(r.lastRun), stale = on && (n === null || n > 2);
+      const showChips = on || opened.has(c.name);
+      const queued = c.resourcesQueued ? (c.resourcesQueuedWhat === "yesterday" ? " ⏳ yesterday waiting" : " ⏳ history waiting") : "";
+      const badge = v.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : on ? '<span class="badge on">Tracking</span>' : '<span class="badge off">Off</span>';
+      return '<div class="card' + (on ? " on" : "") + '">' +
+        '<div class="row">' +
+          sw(on, 'data-rt-on="' + attr(c.name) + '"', "Track resources for " + c.name) +
+          '<span class="name">' + esc(c.name) + "</span>" + badge +
+          '<span class="meta"><b>' + v.chosen.size + "</b> of " + v.known.length + " resources</span>" +
+          '<span class="meta' + (stale ? " stale" : "") + '"' + (stale ? ' title="Tracking is on but it hasn\'t run in the last two days"' : "") + ">" + (stale ? "⚠ " : "") + lastRunText(r.lastRun) + "</span>" +
+          (queued ? '<span class="meta stale">' + queued + "</span>" : "") +
+          '<span class="actions">' +
+            (!on ? '<button type="button" class="btn small" data-rt-open="' + attr(c.name) + '">' + (showChips ? "Hide resources ▴" : "Choose resources ▾") + "</button>" : "") +
+            (showChips ? '<button type="button" class="btn small" data-rt-all="' + attr(c.name) + '" title="Track every resource">Select all</button>' : "") +
+            (v.onHas || v.typesHas ? '<button type="button" class="btn small" data-rt-reset="' + attr(c.name) + '" title="Back to the clan\'s own settings on the PC">↺ PC settings</button>' : "") +
+          "</span>" +
+        "</div>" +
+        (showChips ? '<div class="chips' + (on ? "" : " dim") + '">' + v.known.map(t =>
+            '<button type="button" class="chip" aria-pressed="' + v.chosen.has(t) + '" data-rt-type="' + attr(c.name) + '" data-value="' + attr(t) + '" title="' + attr(t) + '"><span class="tick">✓</span>' + esc(t) + "</button>").join("") + "</div>" +
+          (on ? "" : '<div class="sub-line">Tracking is off — the choice is kept for when you switch it on.</div>') : "") +
+        '<div class="settings">' +
+          '<button class="btn small" data-res-cmd="resources-yesterday" data-clan="' + attr(c.name) + '" title="Read only YESTERDAY of every resource again, as the nightly run does (when it missed a night, e.g. the network was down). What it reads replaces what is stored for that day.">🌙 Re-run yesterday</button>' +
+          '<button class="btn small" data-res-cmd="resources-history" data-clan="' + attr(c.name) + '" title="Read the clan\'s whole Clan Capital → History list again (TODAY skipped) and replace the stored resource history with it">📦 Re-import whole history</button>' +
+        "</div>" +
+      "</div>";
+    }).join("") + "</div>" : "") +
+    (rMissing.length && clans.length ? '<div class="missing">Not set up on the PC: <b>' + rMissing.map(c => esc(c.name)).join("</b>, <b>") + "</b>.<br>" +
+      "Resource tracking needs the screen positions and clicks recorded once in the chesttracker app (Tools → Resource Tracking…); the clan shows up here after that.</div>" : "") ||
+    '<div class="empty">' + (clans.length ? "The PC runs an older chesttracker that doesn't report resource tracking yet." : "Shown once the orchestrator has synced with the website.") + "</div>";
+  }
+  const resFind = (name) => resView.find(v => v.c.name === name);
+  function saveTypes(name, list) {
+    const v = resFind(name), fileTypes = ((v && v.r.file) || {}).types || [];
+    if (!list.length) { status("Keep at least one resource, or switch tracking off.", false); return; }
+    send({ set: { scope: "clan", name, field: "resource_types", value: JSON.stringify(list) === JSON.stringify(fileTypes) ? null : list } });
+  }
+  function resourceCommand(kind, clan) {
+    const text = kind === "resources-history"
+      ? "Re-import the whole resource history of " + clan + "?\n\nThe PC opens the game and scrolls every resource to the end of its Clan Capital history list. That takes a while. Every day it reads (yesterday and older, with an exact date) replaces what is stored for that day. Today is never recorded."
+      : "Read yesterday's resources of " + clan + " again?\n\nThe PC opens the game and reads only YESTERDAY of every resource, as the nightly run does. What it reads replaces what is stored for that day.";
+    if (confirm(text)) send({ command: kind, clan });
+  }
+
+  // ---------------------------------------------------------------- towers
+  function renderTowers() {
+    const st = data.status || {}, clans = st.clans || [];
+    $("towers").innerHTML = clans.length ? clans.map(c => {
+      const over = overOf("clan", c.name), file = c.file || {};
+      const val = (f) => f in over ? String(over[f] || "") : String(file[f] || "");
+      const ch = val("tower_channel"), et = val("tower_event_type");
+      const mark = (f, v) => f in over ? (String(c[f] || "") === v ? "" : WAIT) + resetBtn("clan", c.name, f) : "";
+      const types = (c.eventTypes || []).map(t => t.name);
+      const known = c.eventTypes !== undefined;
+      const opts = ['<option value="">' + (types.length ? "Choose…" : (known ? "No event types read yet" : "Update the PC's chesttracker")) + "</option>"]
+        .concat((et && !types.includes(et) ? [et] : []).concat(types).map(n => '<option value="' + attr(n) + '"' + (n === et ? " selected" : "") + ">" + esc(n) + "</option>"));
+      const mHas = "tower_markers" in over, mVal = mHas ? !!over.tower_markers : !!file.tower_markers;
+      const on = !!(c.tower_channel && c.tower_event_type), old = c.towersQueued === undefined, q = c.towersQueued || [];
+      const last = c.towersLast || null;
+      const b = (what, label, title) => '<button class="btn small" data-tower="' + what + '" data-clan="' + attr(c.name) + '" title="' + attr(title) + '"' + (on && !old ? "" : " disabled") + ">" + label + (q.includes(what) ? ' <span class="q">⏳</span>' : "") + "</button>";
+      return '<div class="card' + (on ? " on" : "") + '">' +
+        '<div class="row"><span class="name">' + esc(c.name) + "</span>" +
+          (on ? '<span class="badge on">On</span>' : '<span class="badge off">Off</span>') +
+          '<span class="meta">Last read <b>' + (last ? fmt(last.at) : "—") + "</b>" + (last && last.text ? " · " + esc(last.text) : "") + "</span>" +
+        "</div>" +
+        '<div class="settings">' +
+          '<span class="field" title="The channel\'s name exactly as in the game\'s list of chats">Channel <input type="text" placeholder="e.g. cCc Tower K1059" value="' + attr(ch) + '" data-tower-set="tower_channel" data-clan="' + attr(c.name) + '" style="width:200px"' + (known ? "" : " disabled") + ">" + mark("tower_channel", ch) + "</span>" +
+          '<span class="field" title="The event type in this clan\'s calendar whose event of the day gets the registrations">Event type <select data-tower-set="tower_event_type" data-clan="' + attr(c.name) + '"' + (known ? "" : " disabled") + ">" + opts.join("") + "</select>" + mark("tower_event_type", et) + "</span>" +
+          '<span class="toggle" title="The PC posts its own markers in the channel: START around noon the day before the towers day, and CHECK at every read. Off: nothing is posted.">' +
+            sw(mVal, 'data-flag="clan|' + attr(c.name) + '|tower_markers"', "Markers for " + c.name, c.tower_markers === undefined) + "Markers" +
+            (mHas ? (!!c.tower_markers === mVal ? "" : WAIT) + resetBtn("clan", c.name, "tower_markers") : "") + "</span>" +
+        "</div>" +
+        '<div class="settings">' +
+          b("start", "📌 START marker", "Post the START marker in the tower channel now (for the towers event starting at today's reset, or the one running now)") +
+          b("read", "🔄 Read now", "Read the tower channel now and save the registrations (a CHECK marker first when Markers is on)") +
+          b("test", "🧪 Test read", "A test read: the PC reads the tower channel (the running towers event, else the last 24 hours) and e-mails what it read. Nothing is saved, no marker is posted.") +
+          b("rematch", "🔤 Match names again", "Apply the OCR corrections to the names read so far, without opening the game: the members that now match get their 1. The result is e-mailed.") +
+        "</div>" +
+      "</div>";
+    }).join("") : '<div class="empty">No clans yet.</div>';
+  }
+
+  // ---------------------------------------------------------------- Stay Alive + e-mails
+  const prettyMails = (list) => String(list || "").split(/[,;]/).map(s => s.trim()).filter(Boolean).join(", ");
+  function renderVacation() {
+    const st = data.status || {};
+    const set = data.settings && data.settings.orchestrator && data.settings.orchestrator.email_to;
+    if (document.activeElement !== $("mainMail")) $("mainMail").value = prettyMails(set || st.emailTo || "");
+    $("mainMailReset").classList.toggle("hidden", !set);
+    $("mainMailNote").textContent = !data.status ? "" : st.emailToFile === undefined
+      ? "The chesttracker on the PC needs its next update before it uses this."
+      : set ? "Set here. ↺ goes back to orchestrator.json on the PC: " + (prettyMails(st.emailToFile) || "nobody") + "."
+        : "From orchestrator.json on the PC (nothing saved here yet).";
+    const main = prettyMails(st.emailTo);
+    const list = st.vacation || [];
+    $("vacation").innerHTML = list.length ? list.map(v => {
+      const over = overOf("vacation", v.name), file = v.file || {};
+      const has = "enabled" in over, on = has ? !!over.enabled : !!file.enabled;
+      const flag = (field, key, label, title) => {
+        const known = v[key] !== undefined, fh = field in over;
+        const fileValue = file[field] === undefined ? true : !!file[field];
+        const value = fh ? !!over[field] : fileValue;
+        return '<span class="toggle" title="' + attr(known ? title : "Update the chesttracker on the PC to set this here") + '">' +
+          sw(value, 'data-flag="vacation|' + attr(v.name) + "|" + field + '" data-default="true"', label + " for " + v.name, !known) + label +
+          (fh ? (v[key] === value ? "" : WAIT) + resetBtn("vacation", v.name, field) : "") + "</span>";
+      };
+      const mKnown = v.emailTo !== undefined, mHas = "email_to" in over;
+      const shown = mHas ? over.email_to : (mKnown ? file.email_to || "" : "");
+      return '<div class="card' + (on ? " on" : " off") + '">' +
+        '<div class="row">' +
+          sw(on, 'data-flag="vacation|' + attr(v.name) + '|enabled"', "Stay Alive logins for " + v.name) +
+          '<span class="name">' + esc(v.name) + "</span>" + (on ? "" : '<span class="badge off">Off</span>') +
+          (has ? (v.enabled === on ? "" : WAIT) + resetBtn("vacation", v.name, "enabled") : "") +
+          '<span class="meta">Last login <b>' + (v.lastLogin ? fmt(v.lastLogin) : "never") + "</b></span>" +
+          '<span class="meta">Next <b>' + (v.enabled ? (v.nextLogin ? fmt(v.nextLogin) + "</b> (" + esc(rel(v.nextLogin)) + ")" : "—</b>") : "off</b>") + "</span>" +
+        "</div>" +
+        '<div class="settings">' +
+          flag("open_gifts", "openGifts", "Open gifts", "Open the gifts at each login (claim all / open one by one). Off: the Gifts tabs aren't touched.") +
+          flag("check_shield", "checkShield", "Peace Shield", "Check the Peace Shield at each login, and set one up again when none is active. Off: the shield isn't looked at.") +
+          '<span class="field" title="Who gets this account\'s e-mails (several: separate with commas). Empty: the main address.">E-mails to <input type="text" data-vac-mail="' + attr(v.name) + '" value="' + attr(shown) + '" placeholder="' + attr(main ? "main: " + main : "main address") + '" style="width:240px"' + (mKnown ? "" : " disabled") + ">" +
+            (mHas ? ((v.emailTo || "") === over.email_to ? "" : WAIT) + resetBtn("vacation", v.name, "email_to") : "") + "</span>" +
+        "</div>" +
+      "</div>";
+    }).join("") : '<div class="empty">No Stay Alive accounts in orchestrator.json (vacation_accounts)' + (data.status ? "" : " (or no sync yet)") + ".</div>";
+  }
+  async function saveMainMail(reset) {
+    const value = $("mainMail").value.trim();
+    if (!reset && !value) { status("Give at least one e-mail address, or ↺ to go back to orchestrator.json.", false); return; }
+    const r = await send({ set: { scope: "orchestrator", field: "email_to", value: reset ? null : value } });
+    if (r) $("mainMail").blur();
+  }
+
+  // ---------------------------------------------------------------- activity
+  function renderRecent() {
+    const list = data.recent || [];
+    $("recent").innerHTML = list.length ? list.map(x =>
+      '<div class="log-row"><div class="when">' + fmt(x.createdAt) + '</div><div class="what"><b>' + esc(x.type) +
+        (x.clan && x.clan !== "*" ? " · " + esc(x.clan) : x.type === "runnow" || /^voltron-/.test(x.type) ? " · all" : "") + (x.event ? ' "' + esc(x.event) + '"' : "") + "</b>" +
+        (x.createdBy ? ' <span class="note">by ' + esc(x.createdBy) + "</span>" : "") +
+        '<div class="res' + (x.doneAt ? "" : " waiting") + '">' + (x.doneAt ? esc(x.result || "done") + " · " + fmt(x.doneAt) : "waiting for the PC") + "</div></div></div>").join("")
+      : '<div class="log-row"><div class="note">None yet.</div></div>';
+  }
+
+  // ---------------------------------------------------------------- access (owners)
+  function renderAccess() {
+    if (!access) return;
+    $("people").innerHTML =
+      (access.owners || []).map(e => '<div class="person"><span class="email">' + esc(e) + '</span><span class="badge on">Owner</span></div>').join("") +
+      (access.emails || []).map(e => '<div class="person"><span class="email">' + esc(e) + '</span><button class="btn small stop" data-remove="' + attr(e) + '">Remove</button></div>').join("");
+    $("accessNote").textContent = access.at ? "Last changed " + rel(access.at) + (access.by ? " by " + access.by : "") + "." : "";
+  }
+  async function saveAccess(list, okMsg) {
+    try {
+      const r = await post({ action: "setOrchestratorAccess", emails: list });
+      access = r; renderAccess(); status(okMsg || r.message, true);
+      return true;
+    } catch (e) { handle(e); return false; }
+  }
+
+  // ---------------------------------------------------------------- tabs, render, events
+  function showTab(name) {
+    tab = name;
+    document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.getAttribute("data-panel") !== name));
+    document.querySelectorAll("#tabs a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("data-tab") === name)));
+  }
+  function render() {
+    if (!data) return;
+    renderHero(); renderClans(); renderGameData(); renderResources(); renderTowers(); renderVacation(); renderRecent();
+  }
+
+  document.addEventListener("click", (ev) => {
+    const t = ev.target.closest("button, a[data-tab]");
+    if (!t || !t.closest("#app")) return;
+    if (t.matches("a[data-tab]")) { ev.preventDefault(); showTab(t.getAttribute("data-tab")); history.replaceState(null, "", "#" + t.getAttribute("data-tab")); return; }
+    if (t.id === "reload") { load(); if (access) loadAccess(); return; }
+    if (t.id === "resetAll") {
+      if (confirm("Put every clan and Stay Alive account setting made here back to orchestrator.json? (Who gets the e-mails stays.) After changing orchestrator.json, restart the orchestrator so it reads the file again.")) send({ resetAll: true });
+      return;
+    }
+    if (t.id === "vRun") { runVoltron(); return; }
+    if (t.id === "mainMailSave") { saveMainMail(false); return; }
+    if (t.id === "mainMailReset") { saveMainMail(true); return; }
+    if (t.id === "addPerson") {
+      const e = $("newPerson").value.trim().toLowerCase();
+      if (!e) return;
+      saveAccess([...((access && access.emails) || []), e]).then(ok => { if (ok) $("newPerson").value = ""; });
+      return;
+    }
+    if (t.dataset.remove) {
+      const e = t.dataset.remove;
+      if (confirm("Remove " + e + "'s access to the orchestrator?")) saveAccess(((access && access.emails) || []).filter(x => x !== e), "Removed " + e + ".");
+      return;
+    }
+    if (t.dataset.cmd) { command(t.dataset.cmd, t.dataset.clan); return; }
+    if (t.dataset.resCmd) { resourceCommand(t.dataset.resCmd, t.dataset.clan); return; }
+    if (t.dataset.tower) {
+      const what = t.dataset.tower, name = t.dataset.clan;
+      if (what === "start" && !confirm("Post the START marker in " + name + "'s tower channel now?\n\nThe PC opens the game and types it in the channel (for the towers event starting at today's reset, or the one running now).")) return;
+      send({ command: "towers-" + what, clan: name });
+      return;
+    }
+    if (t.dataset.reset) {
+      const [scope, name, field] = t.dataset.reset.split("|");
+      send({ set: { scope, name, field, value: null } }, "Back to the orchestrator.json value.");
+      return;
+    }
+    if (t.dataset.flag) {
+      const [scope, name, field] = t.dataset.flag.split("|");
+      const next = t.getAttribute("aria-checked") !== "true";
+      if (scope === "clan" && field === "enabled" && !next && !confirm("Switch off " + name + "? The orchestrator skips it until you switch it on again.")) return;
+      let fileValue;
+      if (scope === "clan") fileValue = !!fileOf(name)[field];
+      else {
+        const v = (((data.status || {}).vacation) || []).find(x => x.name === name) || {};
+        const f = (v.file || {})[field];
+        fileValue = f === undefined && t.dataset.default === "true" ? true : !!f;
+      }
+      t.setAttribute("aria-checked", String(next));
+      setValue(scope, name, field, next, fileValue);
+      return;
+    }
+    if (t.dataset.rtOn) { const v = resFind(t.dataset.rtOn); setValue("clan", v.c.name, "resources_enabled", !v.on, !!(v.r.file || {}).enabled); return; }
+    if (t.dataset.rtType) {
+      const v = resFind(t.dataset.rtType), val = t.dataset.value;
+      const next = new Set(v.chosen); if (next.has(val)) next.delete(val); else next.add(val);
+      saveTypes(v.c.name, v.known.filter(x => next.has(x)));
+      return;
+    }
+    if (t.dataset.rtAll) { const v = resFind(t.dataset.rtAll); saveTypes(v.c.name, [...v.known]); return; }
+    if (t.dataset.rtReset) {
+      const v = resFind(t.dataset.rtReset);
+      const body = (field) => ({ set: { scope: "clan", name: v.c.name, field, value: null } });
+      if (v.onHas && v.typesHas) send(body("resources_enabled")).then(() => send(body("resource_types"), "Back to the clan's settings on the PC."));
+      else send(body(v.onHas ? "resources_enabled" : "resource_types"), "Back to the clan's settings on the PC.");
+      return;
+    }
+    if (t.dataset.rtOpen) {
+      const s = openSet(), name = t.dataset.rtOpen;
+      if (s.has(name)) s.delete(name); else s.add(name);
+      try { sessionStorage.setItem(openKey, JSON.stringify([...s])); } catch (e) {}
+      renderResources();
+    }
+  });
+
+  document.addEventListener("change", (ev) => {
+    const t = ev.target;
+    if (!t.closest || !t.closest("#app")) return;
+    if (t.id === "vKind" || t.id === "vClan" || t.id === "vEventSel") { voltronUi(); return; }
+    if (t.dataset.iv !== undefined && t.dataset.iv) {
+      const name = t.dataset.iv, n = Number(t.value);
+      if (!(n >= 0.25 && n <= 48)) { status("An interval is between 0.25 and 48 hours.", false); return; }
+      const file = Number(fileOf(name).interval_hours);
+      setValue("clan", name, "interval_hours", n, file > 0 ? file : null);
+      return;
+    }
+    if (t.dataset.towerSet) {
+      const name = t.dataset.clan, f = t.dataset.towerSet;
+      const value = t.value.trim().replace(/\s+/g, " "), file = String(fileOf(name)[f] || "");
+      send({ set: { scope: "clan", name, field: f, value: !value || value === file ? null : value } });
+      return;
+    }
+    if (t.dataset.vacMail) {
+      const name = t.dataset.vacMail;
+      const v = (((data.status || {}).vacation) || []).find(x => x.name === name) || {};
+      const value = t.value.trim(), file = String((v.file || {}).email_to || "");
+      send({ set: { scope: "vacation", name, field: "email_to", value: !value || value === file ? null : value } },
+        value ? "Saved. " + name + "'s e-mails go there from the PC's next sync." : "Back to the main address (or orchestrator.json's).");
+    }
+  });
+  $("newPerson").addEventListener("keydown", (e) => { if (e.key === "Enter") $("addPerson").click(); });
+
+  // ---------------------------------------------------------------- start
+  const first = (location.hash || "").slice(1);
+  showTab(["clans", "gamedata", "resources", "towers", "stayalive", "activity", "access"].includes(first) ? first : "clans");
+  gate("Sign in with Google to use the orchestrator.");
+
+  window.addEventListener("load", () => {
+    TBSession.start({
+      clientId: GOOGLE_CLIENT_ID_WEB,
+      container: $("g_id_signin_container"),
+      buttonWidth: 300,
+      // a Google sign-in: also get the Champions Worker's pass for this account
+      async onGoogleToken(googleToken) {
+        try { await swapGoogleToken(googleToken); }
+        catch (e) { gate(esc(e.message), "error"); }
+      },
+      onSignIn(token, email, info) {
+        signedInEmail = String(email || "").toLowerCase();
+        const pass = readPass();
+        if (!pass || (pass.email && pass.email !== signedInEmail)) {
+          writePass(null);
+          gate("Sign in with Google once more to connect to the orchestrator (needed once every 30 days at most).", "warn");
+          TBSession.askGoogle();
+          return;
+        }
+        if (info && info.refresh && data) return;
+        gate("Loading…");
+        load();
+        loadAccess();
+      },
+    });
+  });
+})();
+</script>
+</body>
+</html>

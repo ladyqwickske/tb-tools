@@ -23,7 +23,11 @@
  *     container: document.getElementById("g_id_signin_container"),
  *     buttonWidth: 300,
  *     onSignIn(token, email, info) { ... }   // info.refresh = true for a silent renewal
+ *     onGoogleToken(googleToken) { ... }     // optional: the Google ID token itself, right after a Google sign-in
  *   });
+ * A page that needs the Google token for another Worker (orchestrator.html, the
+ * clan database's own pass) calls TBSession.askGoogle() when it has none: the
+ * Google button shows again (and Google's one-tap), without signing out.
  * When the Worker answers 401, call TBSession.expired() — it forgets the
  * token and shows the Google button again.
  */
@@ -149,6 +153,9 @@
   }
 
   async function onGoogleCredential(googleToken) {
+    if (opts.onGoogleToken) {
+      try { await opts.onGoogleToken(googleToken); } catch (e) { /* the page shows its own error */ }
+    }
     const session = await exchange(googleToken);
     accept(session || googleToken, false);
   }
@@ -200,11 +207,17 @@
     try { google.accounts.id.prompt(); } catch (e) {}
   }
 
+  /** Ask Google for a fresh sign-in (button + one-tap) while staying signed in here. */
+  function askGoogle() {
+    showButton();
+    try { google.accounts.id.prompt(); } catch (e) {}
+  }
+
   /** Current token (or null) — for pages that want it without the callback. */
   function token() {
     const s = stored();
     return s ? s.token : null;
   }
 
-  window.TBSession = { start, signOut, expired, token };
+  window.TBSession = { start, signOut, expired, token, askGoogle };
 })();

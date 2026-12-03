@@ -7,6 +7,9 @@
  *   - shows the "Admin" link when the signed-in Google account is an admin
  *     (asked once at the Worker's /account/status, then remembered for a few
  *     hours; the admin pages themselves still check every request),
+ *   - shows an "Orchestrator" link to the people orchestrator.html let in on this
+ *     browser (it remembers the account in tbtools.navOrc; the page itself checks
+ *     every request at the Champions Worker),
  *   - folds the menu behind a "Menu" button on phones.
  * session.js tells it about sign-in / sign-out with the "tbsession:change" event.
  */
@@ -15,6 +18,7 @@
   const TOKEN_KEY = "tbtools.idToken";   // same key as session.js
   const CACHE_KEY = "tbtools.navAdmin";
   const CACHE_S = 6 * 60 * 60;
+  const ORC_KEY = "tbtools.navOrc";      // set by orchestrator.html: the account that may use it
   const nowS = () => Math.floor(Date.now() / 1000);
 
   document.documentElement.classList.add("js-site-nav");
@@ -65,6 +69,27 @@
         if (e.target.closest("a")) { header.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); }
       });
     }
+
+    // Orchestrator link (before Admin), for the account orchestrator.html let in.
+    let orcItem = null;
+    if (nav) {
+      orcItem = document.createElement("li");
+      orcItem.className = "site-orc";
+      orcItem.hidden = true;
+      orcItem.innerHTML = '<a href="orchestrator.html" data-page="orchestrator">Orchestrator</a>';
+      if (page === "orchestrator") orcItem.querySelector("a").setAttribute("aria-current", "page");
+      nav.insertBefore(orcItem, adminItem || null);
+    }
+    function showOrc() {
+      if (!orcItem) return;
+      const me = signedInEmail();
+      let who = "";
+      try { who = localStorage.getItem(ORC_KEY) || ""; } catch (e) {}
+      orcItem.hidden = !(page === "orchestrator" || (me && who && who === me.email));
+    }
+    showOrc();
+    window.addEventListener("tbsession:change", showOrc);
+    window.addEventListener("storage", (e) => { if (e.key === ORC_KEY || e.key === TOKEN_KEY) showOrc(); });
 
     // Admin link.
     function show(on) { if (adminItem) adminItem.hidden = !on; }
