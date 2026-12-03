@@ -282,6 +282,9 @@
     ["dominance", "Dominance", 0], ["strength_epic", "Strength epic", 1],
   ];
   const ADMIN_USER = (new URLSearchParams(location.search).get("user") || "").trim();
+  // The move: your own, or -- an admin on ?user= -- that player's (2026-12-03).
+  const MOVE_ROUTE = ADMIN_USER ? "/admin/calc/v3/move" : "/calc/v3/move";
+  const MOVE_FOR = ADMIN_USER ? { email: ADMIN_USER } : {};
 
   let idToken = null;
   let catalog = null;
@@ -360,7 +363,12 @@
         if (!res.ok) throw new Error(errorText(res, body));
         showPlayerBanner(body.player);
         if (body.model !== "accounts") {
-          showMessage($("status-msg"), `This player is still on the classic setup. <a href="calculator.html?user=${encodeURIComponent(ADMIN_USER)}">Open their calculator</a>.`);
+          // An admin can move the player (2026-12-03): the same steps and
+          // count check as theirs, logged as an admin edit.
+          showMessage($("status-msg"), `This player is still on the classic setup. ` +
+            `<a href="calculator.html?user=${encodeURIComponent(ADMIN_USER)}">Open their calculator</a>, or ` +
+            `<button type="button" class="btn small" id="admin-move">Move this player</button>`);
+          $("admin-move").addEventListener("click", () => startWizard());
           return;
         }
         catalog = body.catalog;
@@ -425,7 +433,7 @@
     const seq = ++wizSeq;
     $("wizard").classList.add("busy-veil");
     try {
-      const { res, body } = await api("/calc/v3/move/suggest", plan ? { plan } : {});
+      const { res, body } = await api(MOVE_ROUTE + "/suggest", { ...(plan ? { plan } : {}), ...MOVE_FOR });
       if (seq !== wizSeq) return;
       if (handleAccessError(res, body)) return;
       if (res.status === 409 && body.error === "already_moved") return location.reload();
@@ -600,12 +608,13 @@
   $("wiz-move").addEventListener("click", async () => {
     if (!wiz || (wiz.differences || []).length) return;
     const old = (wiz.devices || []).filter((d) => !d.uses_new_setup).length;
-    if (!confirm("Move your calculator to accounts?" +
-      (old ? `\n\n${old} of your device(s) will show it read-only until their app is updated.` : "") +
-      "\n\nYou can go back to the classic setup for 30 days.")) return;
+    if (!confirm((ADMIN_USER ? `Move ${ADMIN_USER}'s calculator to accounts? They should know: ` +
+                    "their apps need version 1.1.0." : "Move your calculator to accounts?") +
+      (old ? `\n\n${old} of ${ADMIN_USER ? "their" : "your"} device(s) will show it read-only until their app is updated.` : "") +
+      "\n\nThey can go back to the classic setup for 30 days.".replace("They", ADMIN_USER ? "They" : "You"))) return;
     $("wiz-move").disabled = true;
     try {
-      const { res, body } = await api("/calc/v3/move", { data: wiz.data, origins: wiz.origins, classic_updated_at: wiz.classic_updated_at, plan: wizPlan });
+      const { res, body } = await api(MOVE_ROUTE, { data: wiz.data, origins: wiz.origins, classic_updated_at: wiz.classic_updated_at, plan: wizPlan, ...MOVE_FOR });
       if (handleAccessError(res, body)) return;
       if (res.status === 409 && body.error === "counts_differ") {
         wiz.differences = body.differences;

@@ -62,6 +62,13 @@
   input[type="text"], input[type="email"] { padding: 9px 11px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink); font-family: var(--body); font-size: 0.94rem; width: 100%; }
   #g_id_signin_container { margin: 12px 0; }
   .empty { color: var(--ink-dim); font-style: italic; padding: 10px 0; }
+  .moved-summary { margin: -4px 0 10px; color: var(--ink-dim); font-size: 0.9rem; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters input { flex: 1 1 220px; }
+  .filters select { flex: 0 0 auto; padding: 9px 11px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink); font-family: var(--body); font-size: 0.94rem; }
+  .setup { display: inline-block; font-family: var(--utility); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;
+           padding: 1px 7px; border-radius: 3px; border: 1px solid var(--panel-line); color: var(--ink-dim); margin-top: 3px; }
+  .setup.moved { color: var(--gold-bright); border-color: var(--gold-dim); }
   .counts { font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.06em; color: var(--ink-dim); white-space: nowrap; }
   a.btn { text-decoration: none; display: inline-block; }
   .btn.open { color: var(--gold-bright); border-color: var(--gold); }
@@ -105,7 +112,15 @@
     </form>
 
     <h2>Players with calculator data <span id="n-users"></span></h2>
-    <input type="text" id="search" placeholder="Search name or email" autocomplete="off" />
+    <p class="moved-summary" id="moved-summary"></p>
+    <div class="filters">
+      <input type="text" id="search" placeholder="Search name or email" autocomplete="off" />
+      <select id="setup" aria-label="Setup">
+        <option value="">Everyone</option>
+        <option value="accounts">Moved to accounts</option>
+        <option value="classic">Not moved yet</option>
+      </select>
+    </div>
     <div id="rows"></div>
   </section>
 </main>
@@ -124,7 +139,9 @@
     el.innerHTML = html;
     el.className = "msg" + (kind ? " " + kind : "");
   }
-  const openUrl = (email) => `calculator.html?user=${encodeURIComponent(email)}`;
+  // A moved player's calculator is the accounts page.
+  const openUrl = (email, model) => `${model === "accounts" ? "accounts" : "calculator"}.html?user=${encodeURIComponent(email)}`;
+  const day = (unix) => unix ? new Date(unix * 1000).toLocaleDateString() : "";
 
   async function api(path, extra) {
     const res = await fetch(WORKER_BASE_URL + path, {
@@ -144,8 +161,12 @@
 
   function render() {
     const q = $("search").value.trim().toLowerCase();
-    const shown = users.filter((u) => !q || [u.tb_username, u.name, u.email].some((v) => String(v || "").toLowerCase().includes(q)));
+    const setup = $("setup").value;
+    const shown = users.filter((u) => (!q || [u.tb_username, u.name, u.email].some((v) => String(v || "").toLowerCase().includes(q)))
+      && (!setup || u.model === setup));
     $("n-users").textContent = `(${users.length})`;
+    const moved = users.filter((u) => u.model === "accounts").length;
+    $("moved-summary").textContent = `${moved} of ${users.length} player${users.length === 1 ? "" : "s"} moved to accounts.`;
     $("rows").innerHTML = shown.length ? shown.map((u) => {
       const main = u.tb_username || u.name || u.email;
       const sub = u.tb_username || u.name ? `<div class="email">${esc(u.email)}${u.name && u.tb_username && u.name !== u.tb_username ? " · " + esc(u.name) : ""}</div>` : "";
@@ -155,9 +176,15 @@
           <div class="tb">${esc(main)}</div>
           ${sub}
           <div class="extra">Last saved ${esc(when(u.updated_at))}</div>
+          ${u.model === "accounts"
+            ? `<span class="setup moved">Accounts${u.moved_at ? " · moved " + esc(day(u.moved_at)) : ""}${u.undo_until ? " · can go back until " + esc(day(u.undo_until)) : ""}</span>`
+            : `<span class="setup">Classic</span>`}
         </div>
-        <span class="counts">${u.records} record${u.records === 1 ? "" : "s"} · ${u.lists} list${u.lists === 1 ? "" : "s"}</span>
-        <div class="actions"><a class="btn open" href="${openUrl(u.email)}">Open</a></div>
+        <span class="counts">${u.model === "accounts"
+          ? `${u.accounts} account${u.accounts === 1 ? "" : "s"} · ${u.records} registration${u.records === 1 ? "" : "s"} · ${u.lists} list${u.lists === 1 ? "" : "s"}`
+          : `${u.records} record${u.records === 1 ? "" : "s"} · ${u.lists} list${u.lists === 1 ? "" : "s"}`}</span>
+        <div class="actions"><a class="btn open" href="${openUrl(u.email, u.model)}">Open</a>${u.model === "accounts" ? ""
+          : ` <a class="btn open" href="accounts.html?user=${encodeURIComponent(u.email)}" title="Move this player to accounts">Move…</a>`}</div>
       </div>`;
     }).join("") : `<p class="empty">${users.length ? "No player matches that search." : "Nobody has saved calculator data yet."}</p>`;
   }
@@ -175,6 +202,7 @@
   }
 
   $("search").addEventListener("input", render);
+  $("setup").addEventListener("change", render);
   $("open-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const email = $("open-email").value.trim();
