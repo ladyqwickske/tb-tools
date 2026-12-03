@@ -183,7 +183,8 @@
         <span class="counts">${u.model === "accounts"
           ? `${u.accounts} account${u.accounts === 1 ? "" : "s"} · ${u.records} registration${u.records === 1 ? "" : "s"} · ${u.lists} list${u.lists === 1 ? "" : "s"}`
           : `${u.records} record${u.records === 1 ? "" : "s"} · ${u.lists} list${u.lists === 1 ? "" : "s"}`}</span>
-        <div class="actions"><a class="btn open" href="${openUrl(u.email, u.model)}">Open</a></div>
+        <div class="actions"><a class="btn open" href="${openUrl(u.email, u.model)}">Open</a>${u.model === "accounts" ? ""
+          : ` <a class="btn open" href="accounts.html?user=${encodeURIComponent(u.email)}" title="Move this player to accounts">Move…</a>`}</div>
       </div>`;
     }).join("") : `<p class="empty">${users.length ? "No player matches that search." : "Nobody has saved calculator data yet."}</p>`;
   }
