@@ -493,7 +493,8 @@
     // lastDone: when the chests were really counted; lastRun is the schedule's reference, set for
     // every clan of a cycle when the cycle starts (an older PC sends only lastRun)
     const knowsDone = "lastDone" in c, done = knowsDone ? c.lastDone : c.lastRun;
-    const queued = knowsDone && effectiveState() === "running" && !live && on.value && c.lastRun && (!c.lastDone || Date.parse(c.lastRun) > Date.parse(c.lastDone));
+    // its turn in the running cycle is still to come: the PC's own list (c.queued)
+    const queued = c.queued === true && effectiveState() === "running" && !live && on.value;
     const ivHas = "interval_hours" in over;
     const iv = ivHas ? over.interval_hours : (file.interval_hours > 0 ? file.interval_hours : (st.intervalHours || ""));
     return '<div class="card ' + (live ? "live" : on.value ? "on" : "off") + '">' +
