@@ -416,6 +416,7 @@
 
   const CONFIRM = {
     stop: "Stop the orchestrator? It stops within about a minute, also in the middle of a clan, and stays stopped until you press Start.",
+    "shield-check": "Check the Peace Shield now?\n\nThe PC runs it straight away (a clan: a run now; a Stay Alive account: a login now) and reads the shield's time left. When it is low, a new shield is bought and activated (gold).",
   };
   function command(kind, clan) {
     if (CONFIRM[kind] && !confirm(CONFIRM[kind])) return;
@@ -504,7 +505,8 @@
         '<span class="toggle">' + sw(on.value, 'data-flag="clan|' + attr(c.name) + '|enabled"', "Run " + c.name) + "Counting chests</span>" +
         (live ? '<span class="badge live">Running now' + (st.info ? " · " + esc(st.info) : "") + "</span>" : queued ? '<span class="badge wait">Next in line in this run</span>' : on.value ? "" : '<span class="badge off">Off</span>') +
         (on.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : "") + (on.has ? resetBtn("clan", c.name, "enabled") : "") +
-        '<span class="actions"><button class="btn small" data-cmd="runnow" data-clan="' + attr(c.name) + '">⚡ Run now</button></span>' +
+        '<span class="actions"><button class="btn small" data-cmd="runnow" data-clan="' + attr(c.name) + '">⚡ Run now</button>' +
+          '<button class="btn small" data-cmd="shield-check" data-clan="' + attr(c.name) + '" title="Check the Peace Shield now (renewed when it is low)">🛡️ Shield</button></span>' +
       "</div>" +
       '<div class="settings">' +
         '<span class="meta">Last run <b>' + (done ? fmt(done) : knowsDone ? "none recorded yet" : "never") + "</b>" + (done ? " (" + esc(rel(done)) + ")" : "") +
@@ -721,6 +723,7 @@
           (has ? (v.enabled === on ? "" : WAIT) + resetBtn("vacation", v.name, "enabled") : "") +
           '<span class="meta">Last login <b>' + (v.lastLogin ? fmt(v.lastLogin) : "never") + "</b></span>" +
           '<span class="meta">Next <b>' + (v.enabled ? (v.nextLogin ? fmt(v.nextLogin) + "</b> (" + esc(rel(v.nextLogin)) + ")" : "—</b>") : "off</b>") + "</span>" +
+          '<span class="actions"><button class="btn small" data-cmd="shield-check" data-clan="' + attr(v.name) + '" title="Log in now and check the Peace Shield (renewed when it is low)">🛡️ Shield</button></span>' +
         "</div>" +
         '<div class="settings">' +
           flag("open_gifts", "openGifts", "Open gifts", "Open the gifts at each login (claim all / open one by one). Off: the Gifts tabs aren't touched.") +
