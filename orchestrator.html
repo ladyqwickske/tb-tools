@@ -102,14 +102,20 @@
   .fact .k { font-family: var(--utility); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
   .fact .v { font-size: 0.88rem; }
   .fact .v.bad { color: var(--danger-bright); }
-  .runbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .runbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--panel-line); }
   .pending { margin-top: 10px; font-size: 0.82rem; color: var(--gold-bright); }
 
   /* section tabs */
   .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 20px 0 4px; border-bottom: 1px solid var(--panel-line); }
   .tabs a { padding: 8px 12px; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .tabs a[aria-current="true"] { color: var(--gold-bright); border-bottom-color: var(--gold); }
-  .tabs a .n { color: var(--gold-dim); margin-left: 4px; }
+  .tabs a .tdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--gold-dim); }
+  .tabs a.live .tdot { background: var(--emerald-bright); box-shadow: 0 0 0 3px rgba(111,163,115,.25); }
+  .tabs a.off { opacity: .6; }
+  .tabs a.off .tdot { background: transparent; border: 1px solid var(--ink-dim); width: 6px; height: 6px; }
+  .tabs .sep { width: 1px; background: var(--panel-line); margin: 6px 6px; }
+  .clan-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 18px 0 2px; }
+  .clan-head h1 { margin: 0; font-size: 1.25rem; }
   .panel-intro { font-size: 0.84rem; color: var(--ink-dim); margin: 10px 0 12px; }
 
   /* cards */
@@ -209,63 +215,25 @@
       <div class="hero-now" id="heroNow"></div>
       <div class="facts" id="facts"></div>
       <div class="pending hidden" id="pending"></div>
+      <div class="runbar">
+        <span class="field">Every clan</span>
+        <button class="btn small" data-cmd="runnow" data-clan="*">⚡ Run all now</button>
+        <button class="btn small" data-cmd="voltron-all" data-clan="*" title="Tournament import, growth import and calendar sync for every clan where they are switched on">🛰 All game data imports now</button>
+        <button class="btn small" id="resetAll" title="Every clan and Stay Alive account setting made here goes back to the orchestrator.json value">↺ All back to orchestrator.json</button>
+      </div>
     </div>
     <div class="msg hidden" id="status" role="status"></div>
 
     <nav class="tabs" id="tabs">
-      <a href="#clans" data-tab="clans">Clans</a>
-      <a href="#gamedata" data-tab="gamedata">Game data</a>
-      <a href="#resources" data-tab="resources">Resources</a>
-      <a href="#towers" data-tab="towers">Towers</a>
+      <span id="clanTabs" style="display:contents"></span>
       <a href="#stayalive" data-tab="stayalive">Stay Alive</a>
       <a href="#activity" data-tab="activity">Activity</a>
       <a href="#access" data-tab="access" class="hidden" id="accessTabLink">Access</a>
     </nav>
 
-    <!-- Clans -->
-    <section data-panel="clans">
-      <h2>Clans <span class="right"><button class="btn small" id="resetAll" title="Every clan and Stay Alive account setting made here goes back to the orchestrator.json value">↺ All back to orchestrator.json</button></span></h2>
-      <div class="tool">
-        <span class="field">Run every enabled clan now</span>
-        <button class="btn" data-cmd="runnow" data-clan="*">⚡ Run all now</button>
-      </div>
-      <div class="cards" id="clans" style="margin-top:10px"></div>
-    </section>
-
-    <!-- Game data -->
-    <section data-panel="gamedata" class="hidden">
-      <h2>Game data imports</h2>
-      <p class="panel-intro">Tournament import, growth import (hero, troop and captain levels, the clan list), calendar sync and the in-game tournaments from the game journal. They run on their own schedule where switched on (Clans); run one now here.</p>
-      <div class="tool">
-        <select id="vKind" title="Which import">
-          <option value="voltron-all">All game data imports</option>
-          <option value="voltron-import">Tournament import</option>
-          <option value="voltron-growth">Growth import (levels, clan list)</option>
-          <option value="voltron-calendar">Calendar sync</option>
-          <option value="voltron-journal">In-game tournaments (journal)</option>
-        </select>
-        <select id="vClan" title="Which clan"><option value="*">Every clan (where on)</option></select>
-        <select id="vEventSel" class="hidden" title="Which in-game tournament event to import"></select>
-        <input type="text" id="vEvent" class="hidden" placeholder="Event to import again (optional)" title="Only this event (its name as on the Events page), also if it was imported before. Empty: the events not imported yet." style="width:240px">
-        <button class="btn primary" id="vRun">🛰 Run import now</button>
-      </div>
-      <div class="sub-line" id="vInfo"></div>
-      <h2>Last runs</h2>
-      <div class="cards" id="gameData"></div>
-    </section>
-
-    <!-- Resources -->
-    <section data-panel="resources" class="hidden">
-      <h2>Resource tracking <span class="note" id="resSum"></span></h2>
-      <p class="panel-intro">Who sent what in Clan Capital → History, read once a day after midnight (yesterday's donations; today's are never recorded). Changes apply at the PC's next sync; ↺ goes back to the clan's own settings on the PC.</p>
-      <div id="resources"></div>
-    </section>
-
-    <!-- Towers -->
-    <section data-panel="towers" class="hidden">
-      <h2>Tower registrations (chat)</h2>
-      <p class="panel-intro">On the towers day (the day of the chosen event type in the clan's calendar) the PC reads the clan's tower channel from the day's date marker on: every member who posted a Vault of the Ancients location gets 1 in that event (a name posted right after the Vault: that member). Channel and event type set: on. Markers: the PC posts a START marker around noon the day before and a CHECK marker at each read, so it only scrolls back to the last one.</p>
-      <div class="cards" id="towers"></div>
+    <!-- One clan: its schedule, game data, resources and towers -->
+    <section data-panel="clan" class="hidden">
+      <div id="clanView"></div>
     </section>
 
     <!-- Stay Alive -->
@@ -314,7 +282,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (t) => { const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; };
   const attr = (t) => esc(t).replace(/"/g, "&quot;");
-  let data = null, access = null, timer = null, signedInEmail = "", tab = "clans";
+  let data = null, access = null, timer = null, signedInEmail = "", tab = "";   // tab: "clan:<name>", "stayalive", "activity" or "access"
 
   // ---------------------------------------------------------------- sign-in pass of the Champions Worker
   function readPass() {
@@ -413,7 +381,7 @@
     } catch (e) {
       access = null;
       $("accessTabLink").classList.add("hidden");
-      if (tab === "access") showTab("clans");
+      if (tab === "access") { tab = ""; renderTabs(); }
     }
   }
 
@@ -498,106 +466,102 @@
     if (main) document.querySelector('#hero [data-cmd="' + main + '"]').classList.add("primary");
   }
 
-  // ---------------------------------------------------------------- clans
+  // ---------------------------------------------------------------- one clan per tab
   const fileOf = (name) => (((data.status || {}).clans || []).find(c => c.name === name) || {}).file || {};
   const overOf = (scope, name) => (((data.settings || {})[scope === "clan" ? "clans" : "vacation"]) || {})[name] || {};
+  const clansOf = () => ((data && data.status) || {}).clans || [];
+  const isLive = (c) => effectiveState() === "running" && (data.status || {}).clan === c.name;
+  // what the Run import tool had chosen: kept while the page refreshes
+  const ui = { vKind: "voltron-all", vEvent: "", vEventText: "" };
 
-  function renderClans() {
-    const st = data.status || { clans: [] };
-    const clans = st.clans || [];
-    const state = effectiveState();
-    if (!clans.length) { $("clans").innerHTML = '<div class="empty">The clans show up once the orchestrator has synced with the website.</div>'; return; }
-    $("clans").innerHTML = clans.map(c => {
-      const over = overOf("clan", c.name), file = c.file || {};
-      const flag = (f) => { const has = f in over; return { has, value: has ? !!over[f] : !!file[f], waiting: has && !!c[f] !== !!over[f] }; };
-      const on = flag("enabled");
-      const live = state === "running" && st.clan === c.name;
-      const ivHas = "interval_hours" in over;
-      const iv = ivHas ? over.interval_hours : (file.interval_hours > 0 ? file.interval_hours : (st.intervalHours || ""));
-      const toggle = (f, label, title, notReady) => {
-        const s = flag(f);
-        return '<span class="toggle" title="' + attr(title + (notReady ? " (not set up in orchestrator.json)" : "")) + '">' +
-          sw(s.value, 'data-flag="clan|' + attr(c.name) + "|" + f + '"', label + " for " + c.name, notReady && !s.value) + label +
-          (s.has ? (s.waiting ? WAIT : "") + resetBtn("clan", c.name, f) : "") + "</span>";
-      };
-      const ready = c.voltronReady || {};
-      return '<div class="card ' + (live ? "live" : on.value ? "on" : "off") + '">' +
-        '<div class="row">' +
-          sw(on.value, 'data-flag="clan|' + attr(c.name) + '|enabled"', "Run " + c.name) +
-          '<span class="name">' + esc(c.name) + "</span>" +
-          (live ? '<span class="badge live">Running now</span>' : on.value ? "" : '<span class="badge off">Off</span>') +
-          (on.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : "") + (on.has ? resetBtn("clan", c.name, "enabled") : "") +
-          '<span class="meta">Last run <b>' + (c.lastRun ? fmt(c.lastRun) : "never") + "</b></span>" +
-          '<span class="meta">Next <b>' + (c.enabled ? (c.nextRun ? fmt(c.nextRun) + "</b> (" + esc(rel(c.nextRun)) + ")" : "—</b>") : "off</b>") + "</span>" +
-          '<span class="actions"><button class="btn small" data-cmd="runnow" data-clan="' + attr(c.name) + '">⚡ Run now</button></span>' +
-        "</div>" +
-        '<div class="settings">' +
-          '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
-            (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
-          toggle("voltron_import", "Tournament import", "Game data tournament import", !ready.import) +
-          toggle("voltron_growth", "Growth import", "Game data growth import (hero, troop, captain levels)") +
-          toggle("voltron_calendar", "Calendar sync", "Game calendar sync", !ready.calendar) +
-        "</div>" +
-      "</div>";
-    }).join("");
+  function clanFlag(c, f) {
+    const over = overOf("clan", c.name), file = c.file || {};
+    const has = f in over;
+    return { has, value: has ? !!over[f] : !!file[f], waiting: has && !!c[f] !== !!over[f] };
+  }
+  function clanToggle(c, f, label, title, notReady) {
+    const s = clanFlag(c, f);
+    return '<span class="toggle" title="' + attr(title + (notReady ? " (not set up in orchestrator.json)" : "")) + '">' +
+      sw(s.value, 'data-flag="clan|' + attr(c.name) + "|" + f + '"', label + " for " + c.name, notReady && !s.value) + label +
+      (s.has ? (s.waiting ? WAIT : "") + resetBtn("clan", c.name, f) : "") + "</span>";
   }
 
-  // ---------------------------------------------------------------- game data
-  function renderGameData() {
-    const clans = (data.status || {}).clans || [];
-    const vsel = $("vClan"), keep = vsel.value;
-    vsel.innerHTML = '<option value="*">Every clan (where on)</option>' + clans.map(c => '<option value="' + attr(c.name) + '">' + esc(c.name) + "</option>").join("");
-    vsel.value = [...vsel.options].some(o => o.value === keep) ? keep : "*";
-    voltronUi();
-    $("gameData").innerHTML = clans.length ? clans.map(c => {
-      const d = c.voltronDone || {}, q = c.voltronQueued || [];
-      const parts = [["import", "Tournament", c.voltron_import], ["growth", "Growth", c.voltron_growth], ["calendar", "Calendar", c.voltron_calendar], ["journal", "In-game", c.journalOn]]
-        .map(([k, label, on]) => '<span class="meta">' + label + " <b>" + (q.includes(k) ? "⏳ waiting" : on ? (d[k] ? esc(d[k]) : "—") : "off") + "</b></span>");
-      return '<div class="card"><div class="row"><span class="name">' + esc(c.name) + "</span>" + parts.join("") + "</div>" +
-        (c.journalLast ? '<div class="sub-line">Last in-game run: ' + fmt(c.journalLast.at) + " — " + esc(c.journalLast.text) + "</div>" : "") + "</div>";
-    }).join("") : '<div class="empty">No clans yet.</div>';
+  function scheduleHtml(c) {
+    const st = data.status || {};
+    const over = overOf("clan", c.name), file = c.file || {};
+    const on = clanFlag(c, "enabled"), live = isLive(c);
+    // lastDone: when the chests were really counted; lastRun is the schedule's reference, set for
+    // every clan of a cycle when the cycle starts (an older PC sends only lastRun)
+    const knowsDone = "lastDone" in c, done = knowsDone ? c.lastDone : c.lastRun;
+    const queued = knowsDone && effectiveState() === "running" && !live && on.value && c.lastRun && (!c.lastDone || Date.parse(c.lastRun) > Date.parse(c.lastDone));
+    const ivHas = "interval_hours" in over;
+    const iv = ivHas ? over.interval_hours : (file.interval_hours > 0 ? file.interval_hours : (st.intervalHours || ""));
+    return '<div class="card ' + (live ? "live" : on.value ? "on" : "off") + '">' +
+      '<div class="row">' +
+        '<span class="toggle">' + sw(on.value, 'data-flag="clan|' + attr(c.name) + '|enabled"', "Run " + c.name) + "Counting chests</span>" +
+        (live ? '<span class="badge live">Running now' + (st.info ? " · " + esc(st.info) : "") + "</span>" : queued ? '<span class="badge wait">Next in line in this run</span>' : on.value ? "" : '<span class="badge off">Off</span>') +
+        (on.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : "") + (on.has ? resetBtn("clan", c.name, "enabled") : "") +
+        '<span class="actions"><button class="btn small" data-cmd="runnow" data-clan="' + attr(c.name) + '">⚡ Run now</button></span>' +
+      "</div>" +
+      '<div class="settings">' +
+        '<span class="meta">Last run <b>' + (done ? fmt(done) : "never") + "</b>" + (done ? " (" + esc(rel(done)) + ")" : "") +
+          (knowsDone && c.lastDoneOk === false ? ' <span class="badge wait" title="The run ended without all chests read and uploaded">' + esc(c.lastDoneNote || "not finished") + "</span>" : "") + "</span>" +
+        '<span class="meta">Next run <b>' + (c.enabled ? (c.nextRun ? fmt(c.nextRun) + "</b> (" + esc(rel(c.nextRun)) + ")" : "—</b>") : "off</b>") + "</span>" +
+        '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
+          (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
+      "</div>" +
+    "</div>";
   }
 
-  // In-game tournaments: the clan's events the journal import can read (sent by the PC), and its last run
-  function voltronUi() {
-    if (!data) return;
-    const journal = $("vKind").value === "voltron-journal";
-    const clanName = $("vClan").value;
-    const c = (((data.status || {}).clans) || []).find(x => x.name === clanName);
-    const events = c && Array.isArray(c.journalEvents) ? c.journalEvents : null;
-    const sel = $("vEventSel"), keep = sel.value;
-    const listed = journal && clanName !== "*" && events && events.length;
-    sel.classList.toggle("hidden", !listed);
-    $("vEvent").classList.toggle("hidden", !(journal && clanName !== "*" && !listed && !(events && !events.length)));
-    if (listed) {
-      sel.innerHTML = '<option value="">Events not imported yet</option>' + events.map(e => '<option value="' + attr(e.name) + '">' +
-        esc(e.name) + (e.end ? " (ended " + esc(e.end.slice(5)) + ")" : "") + (e.imported ? " — ✔ imported: import again" : " — not imported yet") + "</option>").join("");
-      sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
-    }
-    let line = "";
+  function gameDataHtml(c) {
+    const ready = c.voltronReady || {}, d = c.voltronDone || {}, q = c.voltronQueued || [];
+    const last = (k) => '<span class="note">' + (q.includes(k) ? "⏳ waiting" : d[k] ? "last " + esc(d[k]) : "not run yet") + "</span>";
+    const events = Array.isArray(c.journalEvents) ? c.journalEvents : null;
+    const journal = ui.vKind === "voltron-journal";
+    const listed = journal && events && events.length;
+    let info = "";
     if (journal) {
-      if (clanName === "*") line = "Every clan where the in-game import is set up: only the events not imported yet. Pick a clan to choose an event to import again.";
-      else if (events && !events.length) line = "No in-game tournament event of " + esc(clanName) + " ended in the last days, or its in-game import is not set up.";
-      else if (!events) line = "The PC sends the list of events after its next update; until then type the event's name as on the Events page (empty: only the events not imported yet).";
-      else if (!sel.value) line = "Only the events not imported yet: nothing happens when they were all imported already. Pick an event to import it again.";
+      if (events && !events.length) info = "No in-game tournament event of " + esc(c.name) + " ended in the last days, or its in-game import is not set up.";
+      else if (!events) info = "The PC sends the list of events after its next update; until then type the event's name as on the Events page (empty: only the events not imported yet).";
+      else if (!ui.vEvent) info = "Only the events not imported yet: nothing happens when they were all imported already. Pick an event to import it again.";
     }
-    $("vInfo").innerHTML = line;
+    const kinds = [["voltron-all", "All game data imports"], ["voltron-import", "Tournament import"], ["voltron-growth", "Growth import (levels, clan list)"], ["voltron-calendar", "Calendar sync"], ["voltron-journal", "In-game tournaments (journal)"]];
+    return '<div class="card">' +
+      '<div class="row">' +
+        clanToggle(c, "voltron_import", "Tournament import", "Game data tournament import", !ready.import) + last("import") +
+      "</div>" +
+      '<div class="row" style="margin-top:6px">' +
+        clanToggle(c, "voltron_growth", "Growth import", "Game data growth import (hero, troop, captain levels, the clan list)") + last("growth") +
+      "</div>" +
+      '<div class="row" style="margin-top:6px">' +
+        clanToggle(c, "voltron_calendar", "Calendar sync", "Game calendar sync", !ready.calendar) + last("calendar") +
+      "</div>" +
+      '<div class="row" style="margin-top:6px"><span class="toggle">In-game tournaments</span>' +
+        '<span class="note">' + (c.journalOn ? (q.includes("journal") ? "⏳ waiting" : d.journal ? "last " + esc(d.journal) : "not run yet") : "not set up on the PC") + "</span>" +
+        (c.journalLast ? '<span class="note">· ' + fmt(c.journalLast.at) + " — " + esc(c.journalLast.text) + "</span>" : "") +
+      "</div>" +
+      '<div class="settings">' +
+        '<select id="vKind" title="Which import">' + kinds.map(([v, l]) => '<option value="' + v + '"' + (v === ui.vKind ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" +
+        (listed ? '<select id="vEventSel" title="Which in-game tournament event to import"><option value="">Events not imported yet</option>' + events.map(e => '<option value="' + attr(e.name) + '"' + (e.name === ui.vEvent ? " selected" : "") + ">" +
+            esc(e.name) + (e.end ? " (ended " + esc(e.end.slice(5)) + ")" : "") + (e.imported ? " — ✔ imported: import again" : " — not imported yet") + "</option>").join("") + "</select>" : "") +
+        (journal && !listed && !(events && !events.length) ? '<input type="text" id="vEvent" value="' + attr(ui.vEventText) + '" placeholder="Event to import again (optional)" title="Only this event (its name as on the Events page), also if it was imported before. Empty: the events not imported yet." style="width:240px">' : "") +
+        '<button class="btn primary small" id="vRun" data-clan="' + attr(c.name) + '">🛰 Run import now</button>' +
+      "</div>" +
+      (info ? '<div class="sub-line">' + info + "</div>" : "") +
+    "</div>";
   }
-  function runVoltron() {
-    const body = { command: $("vKind").value, clan: $("vClan").value || "*" };
-    if (body.command === "voltron-journal") body.event = (!$("vEventSel").classList.contains("hidden") ? $("vEventSel").value : $("vEvent").value).trim();
+  function runVoltron(clan) {
+    const body = { command: ui.vKind, clan };
+    if (body.command === "voltron-journal") body.event = ($("vEventSel") ? ui.vEvent : ui.vEventText).trim();
     send(body);
   }
 
-  // ---------------------------------------------------------------- resources
+  // Resources: worked out for every clan (the clicks look them up), shown for the clan of the tab
   let resView = [];
   const openKey = "orcResOpen";
   function openSet() { try { return new Set(JSON.parse(sessionStorage.getItem(openKey) || "[]")); } catch (e) { return new Set(); } }
-  function renderResources() {
-    const st = data.status || {}, clans = st.clans || [];
-    const rAll = clans.filter(c => c.resources && c.resources.on);
-    const rMissing = clans.filter(c => !(c.resources && c.resources.on));
-    resView = rAll.map(c => {
+  function buildResView() {
+    resView = clansOf().filter(c => c.resources && c.resources.on).map(c => {
       const r = c.resources, over = overOf("clan", c.name), file = r.file || {};
       const onHas = "resources_enabled" in over, typesHas = Array.isArray(over.resource_types);
       const on = onHas ? !!over.resources_enabled : !!file.enabled;
@@ -607,46 +571,39 @@
       const waiting = (onHas && !!r.enabled !== on) || (typesHas && JSON.stringify(r.types || []) !== JSON.stringify(types));
       return { c, r, on, onHas, typesHas, chosen: new Set(types), known, waiting };
     });
+  }
+  function resourcesHtml(c) {
+    const v = resView.find(x => x.c.name === c.name);
+    if (!v) return '<div class="missing">' + (c.resources === undefined ? "The PC runs an older chesttracker that doesn't report resource tracking yet."
+      : "Not set up on the PC. Resource tracking needs the screen positions and clicks recorded once in the chesttracker app (Tools → Resource Tracking…); it shows up here after that.") + "</div>";
+    const { r, on } = v;
     const dayDiff = (iso) => { if (!iso) return null; const d = new Date(iso + "T00:00:00"), t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((t - d) / 86400000); };
-    const lastRunText = (iso) => {
-      const n = dayDiff(iso);
-      if (n === null) return "never run";
-      const w = n <= 0 ? "today" : n === 1 ? "yesterday" : n < 7 ? n + " days ago" : new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: n > 300 ? "numeric" : undefined });
-      return "last run <b>" + esc(w) + "</b>";
-    };
-    const tracking = resView.filter(v => v.on).length;
-    $("resSum").textContent = rAll.length ? tracking + " of " + rAll.length + " clan" + (rAll.length === 1 ? "" : "s") + " tracking" : "";
-    const opened = openSet();
-    $("resources").innerHTML = (resView.length ? '<div class="cards">' + resView.map(v => {
-      const { c, r, on } = v, n = dayDiff(r.lastRun), stale = on && (n === null || n > 2);
-      const showChips = on || opened.has(c.name);
-      const queued = c.resourcesQueued ? (c.resourcesQueuedWhat === "yesterday" ? " ⏳ yesterday waiting" : " ⏳ history waiting") : "";
-      const badge = v.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : on ? '<span class="badge on">Tracking</span>' : '<span class="badge off">Off</span>';
-      return '<div class="card' + (on ? " on" : "") + '">' +
-        '<div class="row">' +
-          sw(on, 'data-rt-on="' + attr(c.name) + '"', "Track resources for " + c.name) +
-          '<span class="name">' + esc(c.name) + "</span>" + badge +
-          '<span class="meta"><b>' + v.chosen.size + "</b> of " + v.known.length + " resources</span>" +
-          '<span class="meta' + (stale ? " stale" : "") + '"' + (stale ? ' title="Tracking is on but it hasn\'t run in the last two days"' : "") + ">" + (stale ? "⚠ " : "") + lastRunText(r.lastRun) + "</span>" +
-          (queued ? '<span class="meta stale">' + queued + "</span>" : "") +
-          '<span class="actions">' +
-            (!on ? '<button type="button" class="btn small" data-rt-open="' + attr(c.name) + '">' + (showChips ? "Hide resources ▴" : "Choose resources ▾") + "</button>" : "") +
-            (showChips ? '<button type="button" class="btn small" data-rt-all="' + attr(c.name) + '" title="Track every resource">Select all</button>' : "") +
-            (v.onHas || v.typesHas ? '<button type="button" class="btn small" data-rt-reset="' + attr(c.name) + '" title="Back to the clan\'s own settings on the PC">↺ PC settings</button>' : "") +
-          "</span>" +
-        "</div>" +
-        (showChips ? '<div class="chips' + (on ? "" : " dim") + '">' + v.known.map(t =>
-            '<button type="button" class="chip" aria-pressed="' + v.chosen.has(t) + '" data-rt-type="' + attr(c.name) + '" data-value="' + attr(t) + '" title="' + attr(t) + '"><span class="tick">✓</span>' + esc(t) + "</button>").join("") + "</div>" +
-          (on ? "" : '<div class="sub-line">Tracking is off — the choice is kept for when you switch it on.</div>') : "") +
-        '<div class="settings">' +
-          '<button class="btn small" data-res-cmd="resources-yesterday" data-clan="' + attr(c.name) + '" title="Read only YESTERDAY of every resource again, as the nightly run does (when it missed a night, e.g. the network was down). What it reads replaces what is stored for that day.">🌙 Re-run yesterday</button>' +
-          '<button class="btn small" data-res-cmd="resources-history" data-clan="' + attr(c.name) + '" title="Read the clan\'s whole Clan Capital → History list again (TODAY skipped) and replace the stored resource history with it">📦 Re-import whole history</button>' +
-        "</div>" +
-      "</div>";
-    }).join("") + "</div>" : "") +
-    (rMissing.length && clans.length ? '<div class="missing">Not set up on the PC: <b>' + rMissing.map(c => esc(c.name)).join("</b>, <b>") + "</b>.<br>" +
-      "Resource tracking needs the screen positions and clicks recorded once in the chesttracker app (Tools → Resource Tracking…); the clan shows up here after that.</div>" : "") ||
-    '<div class="empty">' + (clans.length ? "The PC runs an older chesttracker that doesn't report resource tracking yet." : "Shown once the orchestrator has synced with the website.") + "</div>";
+    const n = dayDiff(r.lastRun), stale = on && (n === null || n > 2);
+    const lastText = n === null ? "never run" : "last run <b>" + esc(n <= 0 ? "today" : n === 1 ? "yesterday" : n < 7 ? n + " days ago"
+      : new Date(r.lastRun + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: n > 300 ? "numeric" : undefined })) + "</b>";
+    const showChips = on || openSet().has(c.name);
+    const queued = c.resourcesQueued ? (c.resourcesQueuedWhat === "yesterday" ? "⏳ yesterday waiting" : "⏳ history waiting") : "";
+    const badge = v.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : on ? '<span class="badge on">Tracking</span>' : '<span class="badge off">Off</span>';
+    return '<div class="card' + (on ? " on" : "") + '">' +
+      '<div class="row">' +
+        '<span class="toggle">' + sw(on, 'data-rt-on="' + attr(c.name) + '"', "Track resources for " + c.name) + "Tracking</span>" + badge +
+        '<span class="meta"><b>' + v.chosen.size + "</b> of " + v.known.length + " resources</span>" +
+        '<span class="meta' + (stale ? " stale" : "") + '"' + (stale ? ' title="Tracking is on but it hasn\'t run in the last two days"' : "") + ">" + (stale ? "⚠ " : "") + lastText + "</span>" +
+        (queued ? '<span class="meta stale">' + queued + "</span>" : "") +
+        '<span class="actions">' +
+          (!on ? '<button type="button" class="btn small" data-rt-open="' + attr(c.name) + '">' + (showChips ? "Hide resources ▴" : "Choose resources ▾") + "</button>" : "") +
+          (showChips ? '<button type="button" class="btn small" data-rt-all="' + attr(c.name) + '" title="Track every resource">Select all</button>' : "") +
+          (v.onHas || v.typesHas ? '<button type="button" class="btn small" data-rt-reset="' + attr(c.name) + '" title="Back to the clan\'s own settings on the PC">↺ PC settings</button>' : "") +
+        "</span>" +
+      "</div>" +
+      (showChips ? '<div class="chips' + (on ? "" : " dim") + '">' + v.known.map(t =>
+          '<button type="button" class="chip" aria-pressed="' + v.chosen.has(t) + '" data-rt-type="' + attr(c.name) + '" data-value="' + attr(t) + '" title="' + attr(t) + '"><span class="tick">✓</span>' + esc(t) + "</button>").join("") + "</div>" +
+        (on ? "" : '<div class="sub-line">Tracking is off — the choice is kept for when you switch it on.</div>') : "") +
+      '<div class="settings">' +
+        '<button class="btn small" data-res-cmd="resources-yesterday" data-clan="' + attr(c.name) + '" title="Read only YESTERDAY of every resource again, as the nightly run does (when it missed a night, e.g. the network was down). What it reads replaces what is stored for that day.">🌙 Re-run yesterday</button>' +
+        '<button class="btn small" data-res-cmd="resources-history" data-clan="' + attr(c.name) + '" title="Read the clan\'s whole Clan Capital → History list again (TODAY skipped) and replace the stored resource history with it">📦 Re-import whole history</button>' +
+      "</div>" +
+    "</div>";
   }
   const resFind = (name) => resView.find(v => v.c.name === name);
   function saveTypes(name, list) {
@@ -661,42 +618,71 @@
     if (confirm(text)) send({ command: kind, clan });
   }
 
-  // ---------------------------------------------------------------- towers
-  function renderTowers() {
-    const st = data.status || {}, clans = st.clans || [];
-    $("towers").innerHTML = clans.length ? clans.map(c => {
-      const over = overOf("clan", c.name), file = c.file || {};
-      const val = (f) => f in over ? String(over[f] || "") : String(file[f] || "");
-      const ch = val("tower_channel"), et = val("tower_event_type");
-      const mark = (f, v) => f in over ? (String(c[f] || "") === v ? "" : WAIT) + resetBtn("clan", c.name, f) : "";
-      const types = (c.eventTypes || []).map(t => t.name);
-      const known = c.eventTypes !== undefined;
-      const opts = ['<option value="">' + (types.length ? "Choose…" : (known ? "No event types read yet" : "Update the PC's chesttracker")) + "</option>"]
-        .concat((et && !types.includes(et) ? [et] : []).concat(types).map(n => '<option value="' + attr(n) + '"' + (n === et ? " selected" : "") + ">" + esc(n) + "</option>"));
-      const mHas = "tower_markers" in over, mVal = mHas ? !!over.tower_markers : !!file.tower_markers;
-      const on = !!(c.tower_channel && c.tower_event_type), old = c.towersQueued === undefined, q = c.towersQueued || [];
-      const last = c.towersLast || null;
-      const b = (what, label, title) => '<button class="btn small" data-tower="' + what + '" data-clan="' + attr(c.name) + '" title="' + attr(title) + '"' + (on && !old ? "" : " disabled") + ">" + label + (q.includes(what) ? ' <span class="q">⏳</span>' : "") + "</button>";
-      return '<div class="card' + (on ? " on" : "") + '">' +
-        '<div class="row"><span class="name">' + esc(c.name) + "</span>" +
-          (on ? '<span class="badge on">On</span>' : '<span class="badge off">Off</span>') +
-          '<span class="meta">Last read <b>' + (last ? fmt(last.at) : "—") + "</b>" + (last && last.text ? " · " + esc(last.text) : "") + "</span>" +
-        "</div>" +
-        '<div class="settings">' +
-          '<span class="field" title="The channel\'s name exactly as in the game\'s list of chats">Channel <input type="text" placeholder="e.g. cCc Tower K1059" value="' + attr(ch) + '" data-tower-set="tower_channel" data-clan="' + attr(c.name) + '" style="width:200px"' + (known ? "" : " disabled") + ">" + mark("tower_channel", ch) + "</span>" +
-          '<span class="field" title="The event type in this clan\'s calendar whose event of the day gets the registrations">Event type <select data-tower-set="tower_event_type" data-clan="' + attr(c.name) + '"' + (known ? "" : " disabled") + ">" + opts.join("") + "</select>" + mark("tower_event_type", et) + "</span>" +
-          '<span class="toggle" title="The PC posts its own markers in the channel: START around noon the day before the towers day, and CHECK at every read. Off: nothing is posted.">' +
-            sw(mVal, 'data-flag="clan|' + attr(c.name) + '|tower_markers"', "Markers for " + c.name, c.tower_markers === undefined) + "Markers" +
-            (mHas ? (!!c.tower_markers === mVal ? "" : WAIT) + resetBtn("clan", c.name, "tower_markers") : "") + "</span>" +
-        "</div>" +
-        '<div class="settings">' +
-          b("start", "📌 START marker", "Post the START marker in the tower channel now (for the towers event starting at today's reset, or the one running now)") +
-          b("read", "🔄 Read now", "Read the tower channel now and save the registrations (a CHECK marker first when Markers is on)") +
-          b("test", "🧪 Test read", "A test read: the PC reads the tower channel (the running towers event, else the last 24 hours) and e-mails what it read. Nothing is saved, no marker is posted.") +
-          b("rematch", "🔤 Match names again", "Apply the OCR corrections to the names read so far, without opening the game: the members that now match get their 1. The result is e-mailed.") +
-        "</div>" +
-      "</div>";
-    }).join("") : '<div class="empty">No clans yet.</div>';
+  function towersHtml(c) {
+    const over = overOf("clan", c.name), file = c.file || {};
+    const val = (f) => f in over ? String(over[f] || "") : String(file[f] || "");
+    const ch = val("tower_channel"), et = val("tower_event_type");
+    const mark = (f, v) => f in over ? (String(c[f] || "") === v ? "" : WAIT) + resetBtn("clan", c.name, f) : "";
+    const types = (c.eventTypes || []).map(t => t.name);
+    const known = c.eventTypes !== undefined;
+    const opts = ['<option value="">' + (types.length ? "Choose…" : (known ? "No event types read yet" : "Update the PC's chesttracker")) + "</option>"]
+      .concat((et && !types.includes(et) ? [et] : []).concat(types).map(n => '<option value="' + attr(n) + '"' + (n === et ? " selected" : "") + ">" + esc(n) + "</option>"));
+    const mHas = "tower_markers" in over, mVal = mHas ? !!over.tower_markers : !!file.tower_markers;
+    const on = !!(c.tower_channel && c.tower_event_type), old = c.towersQueued === undefined, q = c.towersQueued || [];
+    const last = c.towersLast || null;
+    const b = (what, label, title) => '<button class="btn small" data-tower="' + what + '" data-clan="' + attr(c.name) + '" title="' + attr(title) + '"' + (on && !old ? "" : " disabled") + ">" + label + (q.includes(what) ? ' <span class="q">⏳</span>' : "") + "</button>";
+    return '<div class="card' + (on ? " on" : "") + '">' +
+      '<div class="row">' + (on ? '<span class="badge on">On</span>' : '<span class="badge off">Off — set a channel and an event type</span>') +
+        '<span class="meta">Last read <b>' + (last ? fmt(last.at) : "—") + "</b>" + (last && last.text ? " · " + esc(last.text) : "") + "</span>" +
+      "</div>" +
+      '<div class="settings">' +
+        '<span class="field" title="The channel\'s name exactly as in the game\'s list of chats">Channel <input type="text" placeholder="e.g. cCc Tower K1059" value="' + attr(ch) + '" data-tower-set="tower_channel" data-clan="' + attr(c.name) + '" style="width:200px"' + (known ? "" : " disabled") + ">" + mark("tower_channel", ch) + "</span>" +
+        '<span class="field" title="The event type in this clan\'s calendar whose event of the day gets the registrations">Event type <select data-tower-set="tower_event_type" data-clan="' + attr(c.name) + '"' + (known ? "" : " disabled") + ">" + opts.join("") + "</select>" + mark("tower_event_type", et) + "</span>" +
+        '<span class="toggle" title="The PC posts its own markers in the channel: START around noon the day before the towers day, and CHECK at every read. Off: nothing is posted.">' +
+          sw(mVal, 'data-flag="clan|' + attr(c.name) + '|tower_markers"', "Markers for " + c.name, c.tower_markers === undefined) + "Markers" +
+          (mHas ? (!!c.tower_markers === mVal ? "" : WAIT) + resetBtn("clan", c.name, "tower_markers") : "") + "</span>" +
+      "</div>" +
+      '<div class="settings">' +
+        b("start", "📌 START marker", "Post the START marker in the tower channel now (for the towers event starting at today's reset, or the one running now)") +
+        b("read", "🔄 Read now", "Read the tower channel now and save the registrations (a CHECK marker first when Markers is on)") +
+        b("test", "🧪 Test read", "A test read: the PC reads the tower channel (the running towers event, else the last 24 hours) and e-mails what it read. Nothing is saved, no marker is posted.") +
+        b("rematch", "🔤 Match names again", "Apply the OCR corrections to the names read so far, without opening the game: the members that now match get their 1. The result is e-mailed.") +
+      "</div>" +
+    "</div>";
+  }
+
+  function renderClan() {
+    buildResView();
+    if (!tab.startsWith("clan:")) return;
+    const name = tab.slice(5);
+    const c = clansOf().find(x => x.name === name);
+    if (!c) {
+      $("clanView").innerHTML = '<div class="empty">' + (clansOf().length ? "No clan " + esc(name) + " in orchestrator.json." : "The clans show up once the orchestrator has synced with the website.") + "</div>";
+      return;
+    }
+    $("clanView").innerHTML =
+      '<div class="clan-head"><h1>' + esc(c.name) + "</h1></div>" +
+      "<h2>Chest counting</h2>" + scheduleHtml(c) +
+      "<h2>Game data</h2>" + gameDataHtml(c) +
+      "<h2>Resource tracking</h2>" +
+      '<p class="panel-intro">Who sent what in Clan Capital → History, read once a day after midnight (yesterday\'s donations; today\'s are never recorded). ↺ goes back to the clan\'s own settings on the PC.</p>' + resourcesHtml(c) +
+      "<h2>Tower registrations (chat)</h2>" +
+      '<p class="panel-intro">On the towers day (the day of the chosen event type in the clan\'s calendar) the PC reads the tower channel from the day\'s date marker on: every member who posted a Vault of the Ancients location gets 1 in that event (a name posted right after the Vault: that member). Markers: the PC posts a START marker around noon the day before and a CHECK marker at each read, so it only scrolls back to the last one.</p>' + towersHtml(c);
+  }
+
+  function renderTabs() {
+    const clans = clansOf();
+    $("clanTabs").innerHTML = clans.map(c => {
+      const on = clanFlag(c, "enabled").value;
+      const key = "clan:" + c.name;
+      return '<a href="#clan/' + attr(encodeURIComponent(c.name)) + '" data-tab="' + attr(key) + '" class="' + (isLive(c) ? "live" : on ? "" : "off") + '"' +
+        ' aria-current="' + (tab === key) + '" title="' + attr(isLive(c) ? "Running now" : on ? "" : "Switched off") + '"><span class="tdot"></span>' + esc(c.name) + "</a>";
+    }).join("") + (clans.length ? '<span class="sep"></span>' : "");
+    // first load, or the clan of the tab is gone: the clan running now, else the first one
+    if ((tab === "" || (tab.startsWith("clan:") && !clans.some(c => "clan:" + c.name === tab))) && clans.length) {
+      const pick = clans.find(isLive) || clans[0];
+      showTab("clan:" + pick.name, true);
+    }
   }
 
   // ---------------------------------------------------------------- Stay Alive + e-mails
@@ -777,26 +763,29 @@
   }
 
   // ---------------------------------------------------------------- tabs, render, events
-  function showTab(name) {
+  function showTab(name, noHash) {
     tab = name;
-    document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.getAttribute("data-panel") !== name));
+    const panel = name.startsWith("clan:") ? "clan" : name;
+    document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.getAttribute("data-panel") !== panel));
     document.querySelectorAll("#tabs a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("data-tab") === name)));
+    if (!noHash) history.replaceState(null, "", name.startsWith("clan:") ? "#clan/" + encodeURIComponent(name.slice(5)) : "#" + name);
+    if (panel === "clan" && data) renderClan();
   }
   function render() {
     if (!data) return;
-    renderHero(); renderClans(); renderGameData(); renderResources(); renderTowers(); renderVacation(); renderRecent();
+    renderHero(); renderTabs(); renderClan(); renderVacation(); renderRecent();
   }
 
   document.addEventListener("click", (ev) => {
     const t = ev.target.closest("button, a[data-tab]");
     if (!t || !t.closest("#app")) return;
-    if (t.matches("a[data-tab]")) { ev.preventDefault(); showTab(t.getAttribute("data-tab")); history.replaceState(null, "", "#" + t.getAttribute("data-tab")); return; }
+    if (t.matches("a[data-tab]")) { ev.preventDefault(); showTab(t.getAttribute("data-tab")); return; }
     if (t.id === "reload") { load(); if (access) loadAccess(); return; }
     if (t.id === "resetAll") {
       if (confirm("Put every clan and Stay Alive account setting made here back to orchestrator.json? (Who gets the e-mails stays.) After changing orchestrator.json, restart the orchestrator so it reads the file again.")) send({ resetAll: true });
       return;
     }
-    if (t.id === "vRun") { runVoltron(); return; }
+    if (t.id === "vRun") { runVoltron(t.dataset.clan); return; }
     if (t.id === "mainMailSave") { saveMainMail(false); return; }
     if (t.id === "mainMailReset") { saveMainMail(true); return; }
     if (t.id === "addPerson") {
@@ -857,14 +846,16 @@
       const s = openSet(), name = t.dataset.rtOpen;
       if (s.has(name)) s.delete(name); else s.add(name);
       try { sessionStorage.setItem(openKey, JSON.stringify([...s])); } catch (e) {}
-      renderResources();
+      renderClan();
     }
   });
 
   document.addEventListener("change", (ev) => {
     const t = ev.target;
     if (!t.closest || !t.closest("#app")) return;
-    if (t.id === "vKind" || t.id === "vClan" || t.id === "vEventSel") { voltronUi(); return; }
+    if (t.id === "vKind") { ui.vKind = t.value; ui.vEvent = ""; renderClan(); return; }
+    if (t.id === "vEventSel") { ui.vEvent = t.value; renderClan(); return; }
+    if (t.id === "vEvent") { ui.vEventText = t.value; return; }
     if (t.dataset.iv !== undefined && t.dataset.iv) {
       const name = t.dataset.iv, n = Number(t.value);
       if (!(n >= 0.25 && n <= 48)) { status("An interval is between 0.25 and 48 hours.", false); return; }
@@ -890,7 +881,8 @@
 
   // ---------------------------------------------------------------- start
   const first = (location.hash || "").slice(1);
-  showTab(["clans", "gamedata", "resources", "towers", "stayalive", "activity", "access"].includes(first) ? first : "clans");
+  if (first.startsWith("clan/")) tab = "clan:" + decodeURIComponent(first.slice(5));
+  else if (["stayalive", "activity", "access"].includes(first)) showTab(first, true);
   gate("Sign in with Google to use the orchestrator.");
 
   window.addEventListener("load", () => {
