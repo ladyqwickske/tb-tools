@@ -84,13 +84,15 @@
 
   /* status header */
   .hero { background: var(--panel); border: 1px solid var(--panel-line); border-top: 2px solid var(--gold-dim); border-radius: 4px; padding: 16px 18px; }
-  .hero.running, .hero.sleeping { border-top-color: var(--emerald-bright); }
+  .hero.running { border-top-color: var(--emerald-bright); }
+  .hero.sleeping { border-top-color: #e3c64a; }
   .hero.paused { border-top-color: var(--gold); }
   .hero.stopped, .hero.nocontact { border-top-color: var(--danger); }
   .hero-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
   .state { font-family: var(--display); font-size: 1.3rem; color: var(--ink); display: flex; align-items: center; gap: 10px; }
   .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ink-dim); flex: none; }
-  .running .dot, .sleeping .dot { background: var(--emerald-bright); box-shadow: 0 0 0 4px rgba(111,163,115,.18); }
+  .running .dot { background: var(--emerald-bright); box-shadow: 0 0 0 4px rgba(111,163,115,.18); }
+  .sleeping .dot { background: #e3c64a; box-shadow: 0 0 0 4px rgba(227,198,74,.15); }
   .running .dot { animation: pulse 1.6s ease-in-out infinite; }
   .paused .dot { background: var(--gold); }
   .stopped .dot, .nocontact .dot { background: var(--danger); }
@@ -437,7 +439,7 @@
   function renderHero() {
     const st = data.status, desired = (data.desired && data.desired.state) || "running";
     const state = effectiveState();
-    const label = { running: "Running", sleeping: "Waiting for the next run", paused: "Paused", stopped: "Stopped", "no contact": "No contact", unknown: "Never heard from the PC" }[state] || state;
+    const label = { running: "Running", sleeping: "Sleeping until the next run", paused: "Paused", stopped: "Stopped", "no contact": "No contact", unknown: "Never heard from the PC" }[state] || state;
     $("hero").className = "hero " + state.replace(" ", "");
     $("stateLabel").textContent = label;
     let now = "";
