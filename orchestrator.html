@@ -255,6 +255,11 @@
 
     <!-- Activity -->
     <section data-panel="activity" class="hidden">
+      <div id="offBox" class="hidden">
+        <h2>Switched-off clans</h2>
+        <p class="panel-intro">These clans aren't run and have no tab. Switch one on to run it again: its tab comes back with its settings.</p>
+        <div class="cards" id="offClans"></div>
+      </div>
       <h2>Recent buttons</h2>
       <div class="log" id="recent"></div>
       <p class="note">Start isn't listed: it goes through the watchdog.</p>
@@ -675,19 +680,37 @@
       '<p class="panel-intro">On the towers day (the day of the chosen event type in the clan\'s calendar) the PC reads the tower channel from the day\'s date marker on: every member who posted a Vault of the Ancients location gets 1 in that event (a name posted right after the Vault: that member). Markers: the PC posts a START marker around noon the day before and a CHECK marker at each read, so it only scrolls back to the last one.</p>' + towersHtml(c);
   }
 
+  // A tab for every switched-on clan (switched on here, else in orchestrator.json); the switched-off
+  // ones are listed on the Activity tab, where they can be switched on again.
+  const clanOn = (c) => clanFlag(c, "enabled").value;
   function renderTabs() {
-    const clans = clansOf();
+    const clans = clansOf().filter(clanOn);
     $("clanTabs").innerHTML = clans.map(c => {
-      const on = clanFlag(c, "enabled").value;
       const key = "clan:" + c.name;
-      return '<a href="#clan/' + attr(encodeURIComponent(c.name)) + '" data-tab="' + attr(key) + '" class="' + (isLive(c) ? "live" : on ? "" : "off") + '"' +
-        ' aria-current="' + (tab === key) + '" title="' + attr(isLive(c) ? "Running now" : on ? "" : "Switched off") + '"><span class="tdot"></span>' + esc(c.name) + "</a>";
+      return '<a href="#clan/' + attr(encodeURIComponent(c.name)) + '" data-tab="' + attr(key) + '" class="' + (isLive(c) ? "live" : "") + '"' +
+        ' aria-current="' + (tab === key) + '" title="' + attr(isLive(c) ? "Running now" : "") + '"><span class="tdot"></span>' + esc(c.name) + "</a>";
     }).join("") + (clans.length ? '<span class="sep"></span>' : "");
-    // first load, or the clan of the tab is gone: the clan running now, else the first one
-    if ((tab === "" || (tab.startsWith("clan:") && !clans.some(c => "clan:" + c.name === tab))) && clans.length) {
-      const pick = clans.find(isLive) || clans[0];
-      showTab("clan:" + pick.name, true);
+    // first load, or the clan of the tab is gone or switched off: the clan running now, else the
+    // first one; no clan switched on: Activity (where they can be switched on)
+    if (tab === "" || (tab.startsWith("clan:") && !clans.some(c => "clan:" + c.name === tab))) {
+      if (clans.length) showTab("clan:" + (clans.find(isLive) || clans[0]).name, tab === "");
+      else if (data && data.status) showTab("activity", tab === "");
     }
+  }
+  function renderOff() {
+    const off = clansOf().filter(c => !clanOn(c));
+    $("offBox").classList.toggle("hidden", !off.length);
+    $("offClans").innerHTML = off.map(c => {
+      const s = clanFlag(c, "enabled");
+      const done = "lastDone" in c ? c.lastDone : c.lastRun;
+      return '<div class="card off"><div class="row">' +
+        '<span class="toggle">' + sw(false, 'data-flag="clan|' + attr(c.name) + '|enabled"', "Run " + c.name) + "</span>" +
+        '<span class="name">' + esc(c.name) + "</span>" +
+        (s.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : "") +
+        (s.has ? resetBtn("clan", c.name, "enabled") : '<span class="note">off in orchestrator.json</span>') +
+        '<span class="meta">Last run <b>' + (done ? fmt(done) : "none recorded") + "</b></span>" +
+      "</div></div>";
+    }).join("");
   }
 
   // ---------------------------------------------------------------- Stay Alive + e-mails
@@ -779,7 +802,7 @@
   }
   function render() {
     if (!data) return;
-    renderHero(); renderTabs(); renderClan(); renderVacation(); renderRecent();
+    renderHero(); renderTabs(); renderClan(); renderOff(); renderVacation(); renderRecent();
   }
 
   document.addEventListener("click", (ev) => {
@@ -821,7 +844,7 @@
     if (t.dataset.flag) {
       const [scope, name, field] = t.dataset.flag.split("|");
       const next = t.getAttribute("aria-checked") !== "true";
-      if (scope === "clan" && field === "enabled" && !next && !confirm("Switch off " + name + "? The orchestrator skips it until you switch it on again.")) return;
+      if (scope === "clan" && field === "enabled" && !next && !confirm("Switch off " + name + "? The orchestrator skips it until you switch it on again. Its tab goes away; it is listed on the Activity tab, where you can switch it on.")) return;
       let fileValue;
       if (scope === "clan") fileValue = !!fileOf(name)[field];
       else {
