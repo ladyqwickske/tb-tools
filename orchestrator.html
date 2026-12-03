@@ -504,7 +504,7 @@
         '<span class="actions"><button class="btn small" data-cmd="runnow" data-clan="' + attr(c.name) + '">⚡ Run now</button></span>' +
       "</div>" +
       '<div class="settings">' +
-        '<span class="meta">Last run <b>' + (done ? fmt(done) : "never") + "</b>" + (done ? " (" + esc(rel(done)) + ")" : "") +
+        '<span class="meta">Last run <b>' + (done ? fmt(done) : knowsDone ? "none recorded yet" : "never") + "</b>" + (done ? " (" + esc(rel(done)) + ")" : "") +
           (knowsDone && c.lastDoneOk === false ? ' <span class="badge wait" title="The run ended without all chests read and uploaded">' + esc(c.lastDoneNote || "not finished") + "</span>" : "") + "</span>" +
         '<span class="meta">Next run <b>' + (c.enabled ? (c.nextRun ? fmt(c.nextRun) + "</b> (" + esc(rel(c.nextRun)) + ")" : "—</b>") : "off</b>") + "</span>" +
         '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
