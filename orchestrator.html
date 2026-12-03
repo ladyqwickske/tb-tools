@@ -41,9 +41,11 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--void); color: var(--ink); font-family: var(--body); line-height: 1.5; }
-  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; }
-  h1 { font-family: var(--display); color: var(--gold-bright); font-size: 1.4rem; margin: 0 0 4px; }
-  h2 { font-family: var(--utility); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--emerald-bright); margin: 22px 0 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 16px 60px; }
+  h1 { font-family: var(--display); color: var(--gold-bright); font-size: 1.3rem; margin: 0; }
+  .title { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
+  .title .info { font-size: 0.9rem; }
+  h2 { font-family: var(--utility); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--emerald-bright); margin: 14px 0 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   h2 .right { margin-left: auto; }
   p.sub { color: var(--ink-dim); font-style: italic; margin: 0 0 16px; font-size: 0.92rem; }
   .hidden { display: none !important; }
@@ -67,29 +69,29 @@
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn .q { color: var(--gold-bright); }
   input[type="text"], input[type="email"], input[type="number"], select {
-    padding: 6px 9px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink);
+    padding: 4px 8px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink);
     font-family: var(--body); font-size: 0.9rem; }
   input:focus, select:focus { outline: none; border-color: var(--gold-dim); }
   input:disabled, select:disabled { opacity: 0.5; }
   .reset { background: none; border: none; color: var(--gold); cursor: pointer; padding: 0 3px; font-size: 0.95rem; line-height: 1; }
   .reset:hover { color: var(--gold-bright); }
   .wait { font-size: 0.75rem; cursor: help; }
-  .switch { position: relative; width: 38px; height: 22px; flex: none; border-radius: 999px; border: none; background: #2a3150; cursor: pointer; padding: 0; transition: background .15s; vertical-align: middle; }
-  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #cfd3d8; transition: transform .15s, background .15s; }
+  .switch { position: relative; width: 34px; height: 20px; flex: none; border-radius: 999px; border: none; background: #2a3150; cursor: pointer; padding: 0; transition: background .15s; vertical-align: middle; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #cfd3d8; transition: transform .15s, background .15s; }
   .switch[aria-checked="true"] { background: var(--gold); }
-  .switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--void); }
+  .switch[aria-checked="true"]::after { transform: translateX(14px); background: var(--void); }
   .switch:disabled { opacity: 0.4; cursor: not-allowed; }
   .switch:focus-visible, .btn:focus-visible, .chip:focus-visible, .tabs a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
   .toggle { display: inline-flex; align-items: center; gap: 7px; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.05em; color: var(--ink-dim); white-space: nowrap; }
 
   /* status header */
-  .hero { background: var(--panel); border: 1px solid var(--panel-line); border-top: 2px solid var(--gold-dim); border-radius: 4px; padding: 16px 18px; }
+  .hero { background: var(--panel); border: 1px solid var(--panel-line); border-top: 2px solid var(--gold-dim); border-radius: 4px; padding: 10px 14px; }
   .hero.running { border-top-color: var(--emerald-bright); }
   .hero.sleeping { border-top-color: #e3c64a; }
   .hero.paused { border-top-color: var(--gold); }
   .hero.stopped, .hero.nocontact { border-top-color: var(--danger); }
   .hero-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-  .state { font-family: var(--display); font-size: 1.3rem; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .state { font-family: var(--display); font-size: 1.15rem; color: var(--ink); display: flex; align-items: center; gap: 10px; }
   .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ink-dim); flex: none; }
   .running .dot { background: var(--emerald-bright); box-shadow: 0 0 0 4px rgba(111,163,115,.18); }
   .sleeping .dot { background: #e3c64a; box-shadow: 0 0 0 4px rgba(227,198,74,.15); }
@@ -97,37 +99,45 @@
   .paused .dot { background: var(--gold); }
   .stopped .dot, .nocontact .dot { background: var(--danger); }
   @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(111,163,115,0); } }
-  .hero-now { font-size: 0.98rem; margin-top: 6px; }
+  .hero-now { font-size: 0.92rem; margin-top: 2px; }
   .hero-now b { color: var(--gold-bright); font-weight: 500; }
   .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-left: auto; }
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--panel-line); }
-  .fact .k { font-family: var(--utility); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
-  .fact .v { font-size: 0.88rem; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--panel-line); }
+  .fact { font-size: 0.82rem; }
+  .fact .k { display: inline; margin-right: 6px; font-family: var(--utility); font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
+  .fact .v { display: inline; }
   .fact .v.bad { color: var(--danger-bright); }
-  .runbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--panel-line); }
+  .runbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--panel-line); }
   .pending { margin-top: 10px; font-size: 0.82rem; color: var(--gold-bright); }
 
   /* section tabs */
-  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 20px 0 4px; border-bottom: 1px solid var(--panel-line); }
-  .tabs a { padding: 8px 12px; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs { display: flex; gap: 2px; flex-wrap: wrap; margin: 12px 0 2px; border-bottom: 1px solid var(--panel-line); }
+  .tabs a { padding: 7px 10px; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .tabs a[aria-current="true"] { color: var(--gold-bright); border-bottom-color: var(--gold); }
   .tabs a .tdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--gold-dim); }
   .tabs a.live .tdot { background: var(--emerald-bright); box-shadow: 0 0 0 3px rgba(111,163,115,.25); }
   .tabs a.off { opacity: .6; }
   .tabs a.off .tdot { background: transparent; border: 1px solid var(--ink-dim); width: 6px; height: 6px; }
   .tabs .sep { width: 1px; background: var(--panel-line); margin: 6px 6px; }
-  .clan-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 18px 0 2px; }
-  .clan-head h1 { margin: 0; font-size: 1.25rem; }
-  .panel-intro { font-size: 0.84rem; color: var(--ink-dim); margin: 10px 0 12px; }
+  .panel-intro { font-size: 0.82rem; color: var(--ink-dim); margin: 4px 0 8px; }
+  .info { cursor: help; color: var(--gold-dim); font-family: var(--body); text-transform: none; letter-spacing: 0; font-size: 0.85rem; }
+  .info:hover, .info:focus { color: var(--gold-bright); outline: none; }
+  /* a clan tab: its sections two by two on a wide screen */
+  .clan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
+  .clan-grid > div { min-width: 0; }
+  .shield { font-size: 0.82rem; color: var(--ink-dim); white-space: nowrap; }
+  .shield b { color: var(--ink); font-weight: 500; }
+  .shield.low b { color: var(--gold-bright); }
+  .shield.out b { color: var(--danger-bright); }
 
   /* cards */
-  .cards { display: flex; flex-direction: column; gap: 10px; }
-  .card { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 12px 14px; }
+  .cards { display: flex; flex-direction: column; gap: 6px; }
+  .card { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 8px 12px; }
   .card.on { box-shadow: inset 3px 0 0 var(--gold-dim); }
   .card.live { box-shadow: inset 3px 0 0 var(--emerald-bright); }
   .card.off { opacity: 0.8; }
-  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .name { font-family: var(--utility); font-size: 1.02rem; letter-spacing: 0.03em; color: var(--ink); min-width: 150px; }
+  .row { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+  .name { font-family: var(--utility); font-size: 0.98rem; letter-spacing: 0.03em; color: var(--ink); min-width: 110px; }
   .badge { font-family: var(--utility); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 2px; white-space: nowrap; }
   .badge.on { background: rgba(111,163,115,.16); color: #9ccf9f; }
   .badge.live { background: var(--emerald-bright); color: var(--void); }
@@ -137,16 +147,16 @@
   .meta b { color: var(--ink); font-weight: 500; }
   .meta.stale { color: var(--gold-bright); }
   .actions { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .settings { display: flex; gap: 10px 22px; flex-wrap: wrap; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--panel-line); }
+  .settings { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--panel-line); }
   .field { display: inline-flex; align-items: center; gap: 7px; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.05em; color: var(--ink-dim); white-space: nowrap; }
   .sub-line { font-size: 0.8rem; color: var(--ink-dim); margin-top: 6px; }
   .empty { color: var(--ink-dim); font-style: italic; padding: 10px 0; }
-  .tool { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 12px 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tool { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 8px 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
   /* resource chips */
-  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin-top: 12px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 5px; margin-top: 8px; }
   .chips.dim { opacity: .55; }
-  .chip { display: flex; align-items: center; gap: 8px; text-align: left; background: var(--panel-2); border: 1px solid var(--panel-line); color: var(--ink-dim); border-radius: 3px; padding: 6px 10px; font-size: 0.84rem; cursor: pointer; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { display: flex; align-items: center; gap: 8px; text-align: left; background: var(--panel-2); border: 1px solid var(--panel-line); color: var(--ink-dim); border-radius: 3px; padding: 4px 8px; font-size: 0.82rem; cursor: pointer; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chip:hover { border-color: var(--gold-dim); color: var(--ink); }
   .chip .tick { flex: none; width: 15px; height: 15px; border-radius: 3px; border: 1.5px solid #3a4466; display: grid; place-items: center; font-size: 10px; line-height: 1; color: transparent; }
   .chip[aria-pressed="true"] { background: rgba(212,175,55,.09); border-color: var(--gold-dim); color: var(--gold-bright); }
@@ -155,7 +165,7 @@
 
   /* activity */
   .log { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; }
-  .log-row { display: grid; grid-template-columns: 150px 1fr; gap: 4px 14px; padding: 8px 12px; border-top: 1px solid var(--panel-line); font-size: 0.86rem; }
+  .log-row { display: grid; grid-template-columns: 150px 1fr; gap: 2px 14px; padding: 5px 12px; border-top: 1px solid var(--panel-line); font-size: 0.86rem; }
   .log-row:first-child { border-top: 0; }
   .log-row .when { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
   .log-row .what b { font-weight: 500; color: var(--ink); }
@@ -164,11 +174,12 @@
 
   /* access */
   .people { display: flex; flex-direction: column; gap: 6px; }
-  .person { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 8px 12px; }
+  .person { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 5px 12px; }
   .person .email { flex: 1; word-break: break-all; }
   .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .add input { flex: 1 1 260px; }
 
+  @media (max-width: 900px) { .clan-grid { grid-template-columns: 1fr; } }
   @media (max-width: 640px) {
     .controls { margin-left: 0; width: 100%; }
     .actions { margin-left: 0; width: 100%; }
@@ -197,8 +208,7 @@
   </ul>
 </header>
 <main>
-  <h1>Orchestrator</h1>
-  <p class="sub">The chesttracker PC's orchestrator, from anywhere. Buttons and settings reach it within about a minute while it runs; <b>Start</b> goes through the watchdog on the PC (within about 5 minutes). Settings here go on top of <code>orchestrator.json</code> without changing the file: ↺ puts a setting back to the file's value. The orchestrator reads the file when it starts: after changing the file, Stop and Start it.</p>
+  <div class="title"><h1>Orchestrator</h1><span class="info" tabindex="0" title="The chesttracker PC&#x27;s orchestrator, from anywhere. Buttons and settings reach it within about a minute while it runs; Start goes through the watchdog on the PC (within about 5 minutes). Settings here go on top of orchestrator.json without changing the file: ↺ puts a setting back to the file&#x27;s value. The orchestrator reads the file when it starts: after changing the file, Stop and Start it.">ⓘ how it works</span></div>
   <div id="g_id_signin_container"></div>
   <div class="msg hidden" id="gate"></div>
 
@@ -248,16 +258,14 @@
         <button class="reset" id="mainMailReset" title="Back to orchestrator.json">↺</button>
       </div>
       <div class="sub-line" id="mainMailNote"></div>
-      <h2>Stay Alive accounts</h2>
-      <p class="panel-intro">Accounts in vacation mode: logged in about every 12 hours to claim their chests and renew the Peace Shield.</p>
+      <h2>Stay Alive accounts <span class="info" tabindex="0" title="Accounts in vacation mode: logged in about every 12 hours to claim their chests and renew the Peace Shield.">ⓘ</span></h2>
       <div class="cards" id="vacation"></div>
     </section>
 
     <!-- Activity -->
     <section data-panel="activity" class="hidden">
       <div id="offBox" class="hidden">
-        <h2>Switched-off clans</h2>
-        <p class="panel-intro">These clans aren't run and have no tab. Switch one on to run it again: its tab comes back with its settings.</p>
+        <h2>Switched-off clans <span class="info" tabindex="0" title="These clans aren't run and have no tab. Switch one on to run it again: its tab comes back with its settings.">ⓘ</span></h2>
         <div class="cards" id="offClans"></div>
       </div>
       <h2>Recent buttons</h2>
@@ -267,8 +275,7 @@
 
     <!-- Access (owners) -->
     <section data-panel="access" class="hidden">
-      <h2>Who can use this page</h2>
-      <p class="panel-intro">The owners always can; add the Google accounts of the others. They can use everything on this page except this list. Changes count at once.</p>
+      <h2>Who can use this page <span class="info" tabindex="0" title="The owners always can; add the Google accounts of the others. They can use everything on this page except this list. Changes count at once.">ⓘ</span></h2>
       <div class="people" id="people"></div>
       <div class="add">
         <input type="email" id="newPerson" placeholder="their Google account e-mail" autocomplete="off">
@@ -354,6 +361,21 @@
   const fresh = (iso, minutes) => iso && (Date.now() - new Date(iso).getTime()) < minutes * 60000;
   const WAIT = ' <span class="wait" title="Saved here; the PC applies it at its next sync (about a minute)">⏳</span>';
   const resetBtn = (scope, name, field) => '<button class="reset" title="Back to the orchestrator.json value" data-reset="' + attr(scope + "|" + name + "|" + field) + '">↺</button>';
+  const info = (text) => ' <span class="info" tabindex="0" title="' + attr(text) + '">ⓘ</span>';
+  // The Peace Shield as last read on the PC (c.shield / v.shield: on, expires, checked), counted down
+  // to now; "" when it isn't checked for this clan or account (or an older PC doesn't say)
+  const left = (ms) => {
+    const min = Math.max(1, Math.round(ms / 60000)), h = Math.floor(min / 60);
+    if (h >= 48) { const hr = Math.round(min / 60); return Math.floor(hr / 24) + " d " + (hr % 24) + " h"; }
+    return h ? h + " h " + (min % 60) + " min" : min + " min";
+  };
+  function shieldHtml(sh) {
+    if (!sh || !sh.on) return "";
+    if (!sh.expires) return '<span class="shield" title="Checked at the next run or login (or press 🛡️ Shield)">🛡️ Shield <b>not read yet</b></span>';
+    const ms = Date.parse(sh.expires) - Date.now();
+    const tip = "Peace Shield " + (ms > 0 ? "runs out " : "ran out ") + fmt(sh.expires).replace(/&amp;/g, "&") + (sh.checked ? " — counted down from the reading " + rel(sh.checked) : "");
+    return '<span class="shield ' + (ms <= 0 ? "out" : ms < 24 * 3600000 ? "low" : "") + '" title="' + attr(tip) + '">🛡️ ' + (ms > 0 ? "<b>" + left(ms) + "</b> left" : "<b>may have run out</b>") + "</span>";
+  }
   const sw = (on, attrs, label, disabled) => '<button type="button" class="switch" role="switch" aria-checked="' + !!on + '"' + (label ? ' aria-label="' + attr(label) + '"' : "") + (disabled ? " disabled" : "") + " " + attrs + "></button>";
 
   // ---------------------------------------------------------------- talking to the orchestrator
@@ -517,6 +539,7 @@
         '<span class="meta">Last run <b>' + (done ? fmt(done) : knowsDone ? "none recorded yet" : "never") + "</b>" + (done ? " (" + esc(rel(done)) + ")" : "") +
           (knowsDone && c.lastDoneOk === false ? ' <span class="badge wait" title="The run ended without all chests read and uploaded">' + esc(c.lastDoneNote || "not finished") + "</span>" : "") + "</span>" +
         '<span class="meta">Next run <b>' + (c.enabled ? (c.nextRun ? fmt(c.nextRun) + "</b> (" + esc(rel(c.nextRun)) + ")" : "—</b>") : "off</b>") + "</span>" +
+        shieldHtml(c.shield) +
         '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
           (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
       "</div>" +
@@ -671,13 +694,12 @@
       return;
     }
     $("clanView").innerHTML =
-      '<div class="clan-head"><h1>' + esc(c.name) + "</h1></div>" +
-      "<h2>Chest counting</h2>" + scheduleHtml(c) +
-      "<h2>Game data</h2>" + gameDataHtml(c) +
-      "<h2>Resource tracking</h2>" +
-      '<p class="panel-intro">Who sent what in Clan Capital → History, read once a day after midnight (yesterday\'s donations; today\'s are never recorded). ↺ goes back to the clan\'s own settings on the PC.</p>' + resourcesHtml(c) +
-      "<h2>Tower registrations (chat)</h2>" +
-      '<p class="panel-intro">On the towers day (the day of the chosen event type in the clan\'s calendar) the PC reads the tower channel from the day\'s date marker on: every member who posted a Vault of the Ancients location gets 1 in that event (a name posted right after the Vault: that member). Markers: the PC posts a START marker around noon the day before and a CHECK marker at each read, so it only scrolls back to the last one.</p>' + towersHtml(c);
+      '<div class="clan-grid">' +
+        "<div><h2>Chest counting</h2>" + scheduleHtml(c) + "</div>" +
+        "<div><h2>Game data</h2>" + gameDataHtml(c) + "</div>" +
+        "<div><h2>Resource tracking" + info("Who sent what in Clan Capital → History, read once a day after midnight (yesterday's donations; today's are never recorded). ↺ goes back to the clan's own settings on the PC.") + "</h2>" + resourcesHtml(c) + "</div>" +
+        "<div><h2>Tower registrations (chat)" + info("On the towers day (the day of the chosen event type in the clan's calendar) the PC reads the tower channel from the day's date marker on: every member who posted a Vault of the Ancients location gets 1 in that event (a name posted right after the Vault: that member). Markers: the PC posts a START marker around noon the day before and a CHECK marker at each read, so it only scrolls back to the last one.") + "</h2>" + towersHtml(c) + "</div>" +
+      "</div>";
   }
 
   // A tab for every switched-on clan (switched on here, else in orchestrator.json); the switched-off
@@ -746,6 +768,7 @@
           (has ? (v.enabled === on ? "" : WAIT) + resetBtn("vacation", v.name, "enabled") : "") +
           '<span class="meta">Last login <b>' + (v.lastLogin ? fmt(v.lastLogin) : "never") + "</b></span>" +
           '<span class="meta">Next <b>' + (v.enabled ? (v.nextLogin ? fmt(v.nextLogin) + "</b> (" + esc(rel(v.nextLogin)) + ")" : "—</b>") : "off</b>") + "</span>" +
+          shieldHtml(v.shield) +
           '<span class="actions"><button class="btn small" data-cmd="shield-check" data-clan="' + attr(v.name) + '" title="Log in now and check the Peace Shield (renewed when it is low)">🛡️ Shield</button></span>' +
         "</div>" +
         '<div class="settings">' +
@@ -803,7 +826,20 @@
   function render() {
     if (!data) return;
     renderHero(); renderTabs(); renderClan(); renderOff(); renderVacation(); renderRecent();
+    document.querySelectorAll(".info").forEach(i => { const h = i.closest("h2, .title"); if (infoOpen.has(i.title) && h && !(h.nextElementSibling || {}).classList?.contains("info-text")) { infoOpen.delete(i.title); toggleInfo(i); } });
   }
+
+  // ⓘ: its text on hover, or under its heading when tapped / clicked (phones have no hover)
+  const infoOpen = new Set();
+  function toggleInfo(el) {
+    const head = el.closest("h2, .title"), next = head && head.nextElementSibling;
+    if (next && next.classList.contains("info-text")) { next.remove(); infoOpen.delete(el.title); return; }
+    const p = document.createElement("p");
+    p.className = "panel-intro info-text"; p.textContent = el.title;
+    head.after(p); infoOpen.add(el.title);
+  }
+  document.addEventListener("click", (ev) => { const i = ev.target.closest(".info"); if (i) toggleInfo(i); });
+  document.addEventListener("keydown", (ev) => { const i = ev.target.closest && ev.target.closest(".info"); if (i && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggleInfo(i); } });
 
   document.addEventListener("click", (ev) => {
     const t = ev.target.closest("button, a[data-tab]");
@@ -910,7 +946,7 @@
 
   // ---------------------------------------------------------------- start
   const first = (location.hash || "").slice(1);
-  if (first.startsWith("clan/")) tab = "clan:" + decodeURIComponent(first.slice(5));
+  if (first.startsWith("clan/")) showTab("clan:" + decodeURIComponent(first.slice(5)), true);
   else if (["stayalive", "activity", "access"].includes(first)) showTab(first, true);
   gate("Sign in with Google to use the orchestrator.");
 
