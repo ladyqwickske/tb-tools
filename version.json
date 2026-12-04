@@ -15,6 +15,7 @@
   "mac": {
     "version": "1.0.9",
     "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-1.0.9/TB-Tools-mac-1.0.9-arm64.zip",
+    "download_url_intel": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-1.0.9/TB-Tools-mac-1.0.9-x86_64.zip",
     "published_at": "2026-11-27"
   }
 }

@@ -663,9 +663,10 @@
     <h3 class="tool-subheading" id="mac">TB-Tools for Mac</h3>
     <p>Auto-Crypter and the Battle Calculator on a Mac, with the game in Google Chrome. Same account and same plans as on Windows; the Mac uses one of your 2 devices.</p>
     <div class="tool-actions">
-      <a class="cta primary js-mac-download" href="https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-1.0.9/TB-Tools-mac-1.0.9-arm64.zip">Download for Mac v1.0.9</a>
+      <a class="cta primary js-mac-download" href="https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-1.0.9/TB-Tools-mac-1.0.9-arm64.zip">Download for Mac (Apple chip) v1.0.9</a>
+      <a class="cta primary js-mac-intel-download" href="https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-1.0.9/TB-Tools-mac-1.0.9-x86_64.zip">Download for Mac (Intel) v1.0.9</a>
     </div>
-    <p class="download-meta">Macs with an Apple chip (M1 or newer) · .zip — unzip and open TB-Tools. The first time, macOS asks you to allow it: System Settings → Privacy &amp; Security → <strong>Open Anyway</strong>. The steps are also in the zip (<em>How to open TB-Tools on Mac</em>).</p>
+    <p class="download-meta">Apple chip (M1 or newer) or Intel: to check, open Apple menu → <strong>About This Mac</strong>, which shows “Chip: Apple M…” or “Processor: … Intel …”. · .zip — unzip and open TB-Tools. The first time, macOS asks you to allow it: System Settings → Privacy &amp; Security → <strong>Open Anyway</strong>. The steps are also in the zip (<em>How to open TB-Tools on Mac</em>).</p>
 
     <h3 class="tool-subheading">Installation video</h3>
     <p>From download to first start, step by step.</p>
@@ -984,9 +985,15 @@
         const m = info.mac;
         if (m && m.version && m.download_url) {
           document.querySelectorAll(".js-mac-download").forEach((btn) => {
-            btn.textContent = `Download for Mac v${m.version}`;
+            btn.textContent = `Download for Mac (Apple chip) v${m.version}`;
             btn.href = m.download_url;
           });
+          if (m.download_url_intel) {
+            document.querySelectorAll(".js-mac-intel-download").forEach((btn) => {
+              btn.textContent = `Download for Mac (Intel) v${m.version}`;
+              btn.href = m.download_url_intel;
+            });
+          }
         }
 
         if (info.release_notes) {
