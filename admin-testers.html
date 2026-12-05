@@ -111,7 +111,9 @@
     <div id="add-box">
       <h2>Add a tester</h2>
       <form class="add" id="add-form">
-        <label>Google email<input type="email" id="add-email" required placeholder="player@gmail.com" /></label>
+        <label>Player<input type="text" id="add-email" list="people" required autocomplete="off"
+                            placeholder="Type a name or an email" /></label>
+        <datalist id="people"></datalist>
         <div class="switches">
           <label><input type="checkbox" id="add-accounts" checked /> Accounts</label>
           <label><input type="checkbox" id="add-training" /> Training</label>
@@ -132,6 +134,7 @@
   let idToken = null;
   let testers = [];
   let canEdit = false;
+  let candidates = [];
   const $ = (id) => document.getElementById(id);
 
   function esc(s) { const d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
@@ -184,6 +187,11 @@
       const r = await api("/admin/testers/list");
       testers = r.testers || [];
       canEdit = !!r.can_edit;
+      // Everyone registered or grandfathered, to pick from (2026-12-05); a typed email works too.
+      candidates = r.candidates || [];
+      const taken = new Set(testers.map((t) => t.email.toLowerCase()));
+      $("people").innerHTML = candidates.filter((c) => !taken.has(c.email))
+        .map((c) => `<option value="${esc(c.email)}">${esc((c.name ? c.name + " · " : "") + c.kind)}</option>`).join("");
       $("admin").classList.remove("hidden");
       $("status").classList.add("hidden");
       render();
@@ -219,6 +227,7 @@
   $("add-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const email = $("add-email").value.trim();
+    if (!email.includes("@")) return status("Pick a player from the list, or type their Google email.", "warn");
     const accounts = $("add-accounts").checked;
     const training = $("add-training").checked;
     if (!email) return;
