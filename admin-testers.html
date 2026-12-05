@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Testers — Q's TB Tools Admin</title>
+<link rel="icon" href="tools-logo.png" />
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="session.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;1,400&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #05060a;
+    --panel: #0c1020;
+    --panel-line: #1c2440;
+    --gold: #d4af37;
+    --gold-bright: #f2d68f;
+    --gold-dim: #8a742f;
+    --emerald-bright: #6fa373;
+    --danger: #c25b5b;
+    --danger-bright: #e08585;
+    --ink: #e9e6da;
+    --ink-dim: #a8a692;
+    --display: 'Cinzel', serif;
+    --body: 'Spectral', serif;
+    --utility: 'Oswald', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--void); color: var(--ink); font-family: var(--body); line-height: 1.5; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-family: var(--display); color: var(--gold-bright); font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-family: var(--utility); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--emerald-bright); margin: 26px 0 8px; }
+  p.sub { color: var(--ink-dim); font-style: italic; margin: 0 0 16px; font-size: 0.92rem; }
+  .hidden { display: none !important; }
+  .msg { padding: 12px 14px; border: 1px solid var(--panel-line); background: var(--panel); border-radius: 3px; color: var(--ink-dim); margin: 10px 0; font-size: 0.9rem; }
+  .msg.error { border-color: var(--danger); color: var(--danger-bright); }
+  .msg.warn { border-color: var(--gold-dim); color: var(--gold-bright); }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filters button, .btn {
+    padding: 7px 12px; background: transparent; color: var(--ink-dim); border: 1px solid var(--panel-line);
+    border-radius: 2px; font-family: var(--utility); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  }
+  .filters button[aria-pressed="true"] { color: var(--gold-bright); border-color: var(--gold); }
+  .btn.approve { color: var(--emerald-bright); border-color: var(--emerald-bright); }
+  .btn.deny, .btn.revoke { color: var(--danger-bright); border-color: var(--danger); }
+  .btn:disabled { opacity: 0.5; cursor: wait; }
+  .card { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 12px 14px; margin-top: 8px; display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .who { min-width: 0; flex: 1 1 280px; }
+  .who .tb { font-family: var(--utility); font-size: 1.02rem; color: var(--ink); }
+  .who .email { font-size: 0.84rem; color: var(--ink-dim); word-break: break-all; }
+  .who .extra { font-size: 0.78rem; color: var(--ink-dim); font-style: italic; }
+  .chip { font-family: var(--utility); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; margin-left: 6px; vertical-align: middle; }
+  .chip.pending { background: var(--gold); color: var(--void); }
+  .chip.approved { background: var(--emerald-bright); color: var(--void); }
+  .chip.denied, .chip.revoked { background: var(--danger); color: var(--void); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  form.add { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: end; }
+  form.add label { font-family: var(--utility); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); display: grid; gap: 4px; }
+  input[type="text"], input[type="email"] { padding: 9px 11px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink); font-family: var(--body); font-size: 0.94rem; width: 100%; }
+  #g_id_signin_container { margin: 12px 0; }
+  .empty { color: var(--ink-dim); font-style: italic; padding: 10px 0; }
+  .moved-summary { margin: -4px 0 10px; color: var(--ink-dim); font-size: 0.9rem; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters input { flex: 1 1 220px; }
+  .filters select { flex: 0 0 auto; padding: 9px 11px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink); font-family: var(--body); font-size: 0.94rem; }
+  .setup { display: inline-block; font-family: var(--utility); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;
+           padding: 1px 7px; border-radius: 3px; border: 1px solid var(--panel-line); color: var(--ink-dim); margin-top: 3px; }
+  .setup.moved { color: var(--gold-bright); border-color: var(--gold-dim); }
+  .counts { font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.06em; color: var(--ink-dim); white-space: nowrap; }
+  a.btn { text-decoration: none; display: inline-block; }
+  .btn.open { color: var(--gold-bright); border-color: var(--gold); }
+  .switches { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .switches label { display: flex; gap: 6px; align-items: center; font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); cursor: pointer; }
+  .switches input { width: 18px; height: 18px; accent-color: var(--gold); }
+  form.add .switches { padding-bottom: 8px; }
+  form.add .switches label { display: flex; gap: 6px; align-items: center; }
+  .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+  .admin-tabs a { padding: 6px 12px; border: 1px solid var(--panel-line); border-radius: 2px; font-family: var(--utility); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); text-decoration: none; }
+  .admin-tabs a[aria-current="page"] { color: var(--gold-bright); border-color: var(--gold); }
+</style>
+<link rel="stylesheet" href="site-nav.css" />
+<script src="site-nav.js" defer></script>
+</head>
+<body>
+<header class="site-header" data-page="admin">
+  <a class="site-brand" href="index.html"><img src="tools-logo.png" alt="" /><span>Q's TB Tools</span></a>
+  <button type="button" class="site-menu-toggle" aria-expanded="false" aria-controls="site-nav">&#9776; Menu</button>
+  <ul class="site-nav" id="site-nav">
+    <li><a href="index.html" data-page="index">Home</a></li>
+    <li><a href="index.html#download">Download</a></li>
+    <li><a href="index.html#pricing">Pricing</a></li>
+    <li><a href="install.html" data-page="install">Installation Guide</a></li>
+    <li><a href="android.html" data-page="android">Android App</a></li>
+    <li><a href="calculator.html" data-page="calculator">Battle Calculator</a></li>
+    <li><a href="lists.html" data-page="lists">My Battle Lists</a></li>
+    <li><a href="devices.html" data-page="devices subscribe subscribe-success">My Account</a></li>
+    <li class="site-admin" hidden><a href="admin.html" data-page="admin">Admin</a></li>
+  </ul>
+</header>
+<main>
+  <p class="admin-tabs"><a href="admin.html">cCc members</a> <a href="admin.html?view=access">Full access</a> <a href="admin-lists.html">Players' calculators</a> <a href="admin-testers.html" aria-current="page">Testers</a> <a href="admin-subs.html" id="subs-tab" class="hidden">Subscriptions</a> <a href="admin-usage.html" id="usage-tab" class="hidden">App usage</a></p>
+  <h1>Testers</h1>
+  <p class="sub">Who helps test what's new. <strong>Accounts</strong>: they're offered the move to the calculator with game accounts. <strong>Training</strong>: troop training in the apps while it's tested — without a paid Battle Calculator (a cCc member's free calculator is enough). Changes work at their next sign-in in the app (restart it), right away on the website.</p>
+  <div id="g_id_signin_container"></div>
+  <div class="msg hidden" id="status" role="status"></div>
+
+  <section id="admin" class="hidden">
+    <div id="add-box">
+      <h2>Add a tester</h2>
+      <form class="add" id="add-form">
+        <label>Google email<input type="email" id="add-email" required placeholder="player@gmail.com" /></label>
+        <div class="switches">
+          <label><input type="checkbox" id="add-accounts" checked /> Accounts</label>
+          <label><input type="checkbox" id="add-training" /> Training</label>
+        </div>
+        <button class="btn open" type="submit">Add</button>
+      </form>
+    </div>
+    <p class="msg hidden" id="read-only">Only the owner can add or change testers — you can see who they are.</p>
+
+    <h2>Testers <span id="n-testers"></span></h2>
+    <div id="rows"></div>
+  </section>
+</main>
+
+<script>
+  const GOOGLE_CLIENT_ID_WEB = "47674606892-0m90hd0cd01kijo69ssuqtn1j3igp32i.apps.googleusercontent.com";
+  const WORKER_BASE_URL = "https://auto-crypt.ccc-hq.com";
+  let idToken = null;
+  let testers = [];
+  let canEdit = false;
+  const $ = (id) => document.getElementById(id);
+
+  function esc(s) { const d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+  function day(unix) { return unix ? new Date(unix * 1000).toLocaleDateString() : ""; }
+  function status(html, kind) {
+    const el = $("status");
+    el.innerHTML = html;
+    el.className = "msg" + (kind ? " " + kind : "");
+  }
+
+  async function api(path, extra) {
+    const res = await fetch(WORKER_BASE_URL + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_token: idToken, ...(extra || {}) }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 403 && body.error === "owner_only") throw new Error("Only the owner can change testers.");
+    if (res.status === 403) throw new Error("This Google account is not an admin.");
+    if (res.status === 401) {
+      TBSession.expired();
+      throw new Error("Your sign-in expired. Please sign in again.");
+    }
+    if (!res.ok) throw new Error(body.detail || body.error || `Request failed (${res.status})`);
+    return body;
+  }
+
+  function render() {
+    $("n-testers").textContent = `(${testers.length})`;
+    $("add-box").classList.toggle("hidden", !canEdit);
+    $("read-only").classList.toggle("hidden", canEdit);
+    const dis = canEdit ? "" : " disabled";
+    $("rows").innerHTML = testers.length ? testers.map((t, i) => `
+      <div class="card">
+        <div class="who">
+          <div class="tb">${esc(t.name || t.email)}</div>
+          ${t.name ? `<div class="email">${esc(t.email)}</div>` : ""}
+          <div class="extra">Added ${esc(day(t.added_at))}${t.added_by ? " by " + esc(t.added_by) : ""}</div>
+        </div>
+        <div class="switches">
+          <label><input type="checkbox" data-i="${i}" data-what="accounts"${t.accounts ? " checked" : ""}${dis} /> Accounts</label>
+          <label><input type="checkbox" data-i="${i}" data-what="training"${t.training ? " checked" : ""}${dis} /> Training</label>
+        </div>
+        ${canEdit ? `<div class="actions"><button class="btn revoke" type="button" data-remove="${i}">Remove</button></div>` : ""}
+      </div>`).join("") : `<p class="empty">No testers yet.</p>`;
+  }
+
+  async function load() {
+    try {
+      const r = await api("/admin/testers/list");
+      testers = r.testers || [];
+      canEdit = !!r.can_edit;
+      $("admin").classList.remove("hidden");
+      $("status").classList.add("hidden");
+      render();
+    } catch (err) {
+      status(esc(err.message), "error");
+    }
+  }
+
+  async function save(email, accounts, training) {
+    try {
+      await api("/admin/testers/set", { email, accounts, training });
+      await load();
+    } catch (err) {
+      status(esc(err.message), "error");
+      await load();
+    }
+  }
+
+  $("rows").addEventListener("change", (e) => {
+    const i = e.target.dataset.i;
+    if (i === undefined) return;
+    const t = testers[Number(i)];
+    const next = { accounts: t.accounts, training: t.training, [e.target.dataset.what]: e.target.checked };
+    if (!next.accounts && !next.training && !confirm(`Remove ${t.email} from the testers?`)) return render();
+    save(t.email, next.accounts, next.training);
+  });
+  $("rows").addEventListener("click", (e) => {
+    const i = e.target.dataset.remove;
+    if (i === undefined) return;
+    const t = testers[Number(i)];
+    if (confirm(`Remove ${t.email} from the testers?`)) save(t.email, false, false);
+  });
+  $("add-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = $("add-email").value.trim();
+    const accounts = $("add-accounts").checked;
+    const training = $("add-training").checked;
+    if (!email) return;
+    if (!accounts && !training) return status("Tick Accounts, Training or both.", "warn");
+    $("add-email").value = "";
+    save(email, accounts, training);
+  });
+
+  window.onload = function () {
+    TBSession.start({
+      clientId: GOOGLE_CLIENT_ID_WEB,
+      container: $("g_id_signin_container"),
+      buttonWidth: 280,
+      onSignIn: (token, email, info) => {
+        idToken = token;
+        if (info && info.refresh) return;
+        $("g_id_signin_container").classList.add("hidden");
+        status("Loading…");
+        load();
+        api("/account/status").then((r) => ["subs-tab", "usage-tab"].forEach((id) => $(id).classList.toggle("hidden", !r.can_view_subscriptions))).catch(() => {});
+      },
+    });
+  };
+</script>
+</body>
+</html>
