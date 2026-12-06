@@ -319,6 +319,12 @@
   }
   .video-poster:hover::after, .video-poster:focus-visible::after { background: var(--gold); color: var(--void); }
   .video-note { font-size: 0.85rem; color: var(--ink-dim); margin: 8px 0 0; }
+  /* YouTube Shorts are portrait: a narrower 9:16 frame, centred */
+  .video-block { margin: 14px 0 18px; }
+  .video-block.short { max-width: 320px; margin-left: auto; margin-right: auto; text-align: center; }
+  .video-block.short .video-frame { aspect-ratio: 9 / 16; }
+  /* a Short's thumbnail is 4:3 with the portrait video in the middle: zoom to it */
+  .video-block.short .video-poster { background-size: 237% auto; }
 </style>
 <link rel="stylesheet" href="site-nav.css" />
 <script src="site-nav.js" defer></script>
@@ -388,6 +394,13 @@
 
   <article class="step-card" id="install">
     <div class="step-head"><span class="step-num">2</span><h2>Install it</h2></div>
+    <p>Prefer to watch? This short video goes through the install and first setup on a phone.</p>
+    <div class="video-block js-video short" data-video="t-VOHCwddwA" data-subtitles data-title="Android installation video">
+      <div class="video-frame">
+        <button type="button" class="video-poster" aria-label="Play the Android installation video"></button>
+      </div>
+      <p class="video-note">Or watch it <a href="https://youtube.com/shorts/t-VOHCwddwA" style="color:var(--gold-bright);">on YouTube</a>.</p>
+    </div>
     <ol>
       <li>Open the downloaded file, from your browser's downloads or its notification, or with your <strong>Files</strong> / <strong>My Files</strong> app (folder <em>Downloads</em>).</li>
       <li>Android asks to allow installing apps from your browser: tap <strong>Settings</strong>, switch on <strong>Allow from this source</strong>, and go back.</li>
@@ -432,6 +445,13 @@
   <article class="step-card" id="settings">
     <div class="step-head"><span class="step-num">5</span><h2>Choose your settings</h2></div>
     <p>Tap <strong>Run settings</strong>: the same options as on the PC.</p>
+    <p>See the Auto-Crypter in action on a phone, from settings to a run:</p>
+    <div class="video-block js-video short" data-video="Pilqw5oej4U" data-subtitles data-title="Android Auto-Crypter video">
+      <div class="video-frame">
+        <button type="button" class="video-poster" aria-label="Play the Android Auto-Crypter video"></button>
+      </div>
+      <p class="video-note">Or watch it <a href="https://youtube.com/shorts/Pilqw5oej4U" style="color:var(--gold-bright);">on YouTube</a>.</p>
+    </div>
     <ul>
       <li>Captains per exploration (1 to 3), whether to explore opened rare crypts, speed-ups, and 2 captains to the second crypt.</li>
       <li>A limit: none, a duration, or a number of marches.</li>
@@ -455,7 +475,13 @@
   <article class="step-card" id="calculator">
     <div class="step-head"><span class="step-num">7</span><h2>Stack like a pro: the Battle Calculator</h2></div>
     <p>With a <strong>Battle Calculator</strong> or <strong>All-In</strong> plan, the <strong>Battle Calculator</strong> tab has your records and lists, the same ones as on <a href="calculator.html">the website</a>. The app can fill them in from the game and type the counts back in, so you don't have to switch between screens.</p>
-    <!-- Video: how to read a report and the Start march screen (to come). -->
+    <p>Watch how it reads your record from the game and writes your counts back in:</p>
+    <div class="video-block js-video" data-video="-5cnAuIaJGc" data-subtitles data-title="Android Battle Calculator video">
+      <div class="video-frame">
+        <button type="button" class="video-poster" aria-label="Play the Android Battle Calculator video"></button>
+      </div>
+      <p class="video-note">Or watch it <a href="https://youtu.be/-5cnAuIaJGc" style="color:var(--gold-bright);">on YouTube</a>.</p>
+    </div>
     <h3>Your record, from the game</h3>
     <ul>
       <li>Under <strong>Setup → From the game</strong>, two steps in the order you go through the game:</li>
@@ -505,6 +531,31 @@
         btn.href = a.download_url;
       })
       .catch(() => { /* keep the fallback link */ });
+  })();
+</script>
+
+<script>
+  // Tutorial videos: each shows the thumbnail and only loads YouTube
+  // (privacy-enhanced domain) when the visitor presses play; data-subtitles
+  // turns on subtitles in the browser's language, as on the home page.
+  (function () {
+    const browserLang = (navigator.language || "en").toLowerCase();
+    const subtitleLang = browserLang.indexOf("pt") === 0 ? "pt-BR" : browserLang.split("-")[0];
+    document.querySelectorAll(".js-video").forEach(function (root) {
+      const frame = root.querySelector(".video-frame");
+      const id = root.dataset.video;
+      const title = root.dataset.title || "Video";
+      const subtitles = root.hasAttribute("data-subtitles") && subtitleLang !== "en"
+        ? "&cc_load_policy=1&cc_lang_pref=" + encodeURIComponent(subtitleLang) + "&hl=" + encodeURIComponent(subtitleLang)
+        : "";
+      const btn = frame.querySelector(".video-poster");
+      btn.style.backgroundImage = "url(https://i.ytimg.com/vi/" + id + "/hqdefault.jpg)";
+      btn.addEventListener("click", function () {
+        frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id +
+          '?autoplay=1&rel=0' + subtitles + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+        frame.firstChild.title = title;
+      });
+    });
   })();
 </script>
 
