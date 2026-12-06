@@ -96,7 +96,19 @@ async function save(mutate, okText) {
   }
 }
 
+// ONE registration and ONE list for every tab (2026-12-06, the user: after
+// editing a registration, Results showed another list of the account) --
+// as the Android app. Ids; "" = the default.
+let curReg = "";
+let curList = "";
+function usedBy(listId, regId) {
+  const l = data.lists[listId];
+  return !!(l && l.used_by.some((u) => u.registration === regId));
+}
+
 function pickAccount(id) {
+  curReg = "";
+  curList = "";
   curAccount = data.accounts[id] ? id : ((accounts()[0] || {}).id || "");
   store(KEY_ACCOUNT, curAccount);
   renderAll();
@@ -245,7 +257,7 @@ async function deleteAccount() {
 
 // ── Registrations tab ────────────────────────────────────────────
 function renderRegSelect() {
-  const prev = $("reg-select").value;
+  const prev = (curReg && data.registrations[curReg]) ? curReg : $("reg-select").value;
   const regs = regsOf(curAccount);
   $("reg-select").innerHTML = (curAccount ? `<option value="${NEW}">+ New registration</option>` : "") +
     regs.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
@@ -258,6 +270,7 @@ function renderRegSelect() {
 
 function loadReg(id) {
   const reg = data.registrations[id];
+  if (reg) curReg = reg.id;
   $("reg-name").value = reg ? reg.name : "";
   $("reg-formula").innerHTML = formulaOptions(reg ? reg.formula : catalog.formulas[0].id, null);
   $("reg-formula-desc").textContent = formulaOf($("reg-formula").value).description || "";
@@ -346,7 +359,7 @@ async function saveReg() {
     if (acc && !acc.default_registration) acc.default_registration = id;
     d.last.registration = id;
   }, `Registration <strong>${esc(name)}</strong> saved.`);
-  if (ok) { $("reg-select").value = id; loadReg(id); }
+  if (ok) { curReg = id; $("reg-select").value = id; loadReg(id); renderResults(); }
 }
 
 async function deleteReg() {
@@ -372,7 +385,7 @@ async function deleteReg() {
 let selectedKeys = new Set();
 
 function renderListSelect() {
-  const prev = $("list-select").value;
+  const prev = (curList && data.lists[curList]) ? curList : $("list-select").value;
   const lists = listsOf(curAccount);
   $("list-select").innerHTML = (curAccount ? `<option value="${NEW}">+ New list</option>` : "") +
     lists.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}${l.used_by.length > 1 ? ` (${l.used_by.length} registrations)` : ""}</option>`).join("");
@@ -382,6 +395,7 @@ function renderListSelect() {
 
 function loadList(id, forReg) {
   const list = data.lists[id];
+  if (list) curList = list.id;
   const acc = data.accounts[curAccount];
   $("list-name").value = list ? list.name : "";
   selectedKeys = new Set(list ? list.selected_kinds : []);
@@ -576,18 +590,20 @@ function renderResults(listId, regId) {
   }
   $("results-empty").classList.add("hidden");
   $("results-body").classList.remove("hidden");
-  const prevReg = regId || $("results-reg").value;
+  const prevReg = regId || curReg || $("results-reg").value;
   $("results-reg").innerHTML = regs.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
   const acc = data.accounts[curAccount];
   $("results-reg").value = regs.some((r) => r.id === prevReg) ? prevReg
     : (regs.some((r) => r.id === acc.default_registration) ? acc.default_registration : regs[0].id);
   const reg = data.registrations[$("results-reg").value];
   const lists = listsUsedBy(reg.id);
-  const prevList = listId || $("results-list").value;
+  const prevList = listId || curList || $("results-list").value;
   $("results-list").innerHTML = lists.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
   $("results-list").value = lists.some((l) => l.id === prevList) ? prevList
     : (lists.some((l) => l.id === data.last.list) ? data.last.list : lists[0].id);
   const list = data.lists[$("results-list").value];
+  curReg = reg.id;
+  curList = list.id;
   const out = output(list.id, reg.id) || {};
   const usage = list.used_by.find((u) => u.registration === reg.id) || {};
   const others = list.used_by.filter((u) => u.registration !== reg.id).map((u) => (data.registrations[u.registration] || {}).name).filter(Boolean);
