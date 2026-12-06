@@ -131,7 +131,7 @@ function selectTab(which) {
   document.querySelectorAll(".tabs:not(.small) .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === which)));
   for (const p of ["results", "lists", "regs", "account", "reverse"]) $(`panel-${p}`).classList.toggle("hidden", p !== which);
   store(KEY_TAB, which);
-  if (which === "lists") schedulePreview();
+  if (which === "lists") { fillListOptions(); schedulePreview(); }
 }
 
 function buildStaticForms() {
@@ -386,11 +386,27 @@ let selectedKeys = new Set();
 
 function renderListSelect() {
   const prev = (curList && data.lists[curList]) ? curList : $("list-select").value;
+  const { lists, mine, reg } = fillListOptions();
+  $("list-select").value = lists.some((l) => l.id === prev) ? prev : (prev === NEW || !lists.length ? NEW : (mine[0] || lists[0]).id);
+  loadList($("list-select").value, reg ? reg.id : undefined);
+}
+
+// The list picker's choices: the current registration's lists, the account's
+// others apart (2026-12-06, the user: the other lists in the picker were
+// confusing). Keeps what's picked; the form isn't reloaded.
+function fillListOptions() {
+  const keep = $("list-select").value;
   const lists = listsOf(curAccount);
+  const opt = (l) => `<option value="${esc(l.id)}">${esc(l.name)}${l.used_by.length > 1 ? ` (${l.used_by.length} registrations)` : ""}</option>`;
+  const reg = curReg && data.registrations[curReg];
+  const mine = reg ? lists.filter((l) => usedBy(l.id, reg.id)) : lists;
+  const others = reg ? lists.filter((l) => !usedBy(l.id, reg.id)) : [];
   $("list-select").innerHTML = (curAccount ? `<option value="${NEW}">+ New list</option>` : "") +
-    lists.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}${l.used_by.length > 1 ? ` (${l.used_by.length} registrations)` : ""}</option>`).join("");
-  $("list-select").value = lists.some((l) => l.id === prev) ? prev : (prev === NEW || !lists.length ? NEW : lists[0].id);
-  loadList($("list-select").value);
+    (reg ? `<optgroup label="${esc(reg.name)}'s lists">${mine.length ? mine.map(opt).join("") : `<option disabled>(none yet)</option>`}</optgroup>`
+         : mine.map(opt).join("")) +
+    (others.length ? `<optgroup label="Other lists on this account">${others.map(opt).join("")}</optgroup>` : "");
+  if (keep) $("list-select").value = keep;
+  return { lists, mine, reg };
 }
 
 function loadList(id, forReg) {
