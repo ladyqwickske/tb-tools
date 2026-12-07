@@ -677,7 +677,8 @@
       "</div>" +
       '<div class="settings">' +
         b("start", "📌 START marker", "Post the START marker in the tower channel now (for the towers event starting at today's reset, or the one running now)") +
-        b("read", "🔄 Read now", "Read the tower channel now and save the registrations (a CHECK marker first when Markers is on)") +
+        b("check", "🔄 Read now", "Read the tower channel now, as the timer does, and save the registrations: a CHECK marker first when Markers is on, then read back to the previous CHECK marker (without markers: from the event's start)") +
+        b("read", "📜 Full read", "Read the tower channel from the event's start and save the registrations: everything is read again, so OCR corrections and reader fixes count for every message (a CHECK marker first when Markers is on). Takes longer.") +
         b("test", "🧪 Test read", "A test read: the PC reads the tower channel (the running towers event, else the last 24 hours) and e-mails what it read. Nothing is saved, no marker is posted.") +
         b("rematch", "🔤 Match names again", "Apply the OCR corrections to the names read so far, without opening the game: the members that now match get their 1. The result is e-mailed.") +
       "</div>" +
