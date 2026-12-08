@@ -250,7 +250,7 @@
 
     <!-- Stay Alive -->
     <section data-panel="stayalive" class="hidden">
-      <h2>Chesttracker e-mails</h2>
+      <h2>Chesttracker e-mails and Telegram</h2>
       <div class="tool" id="mainMailBox">
         <span class="field">E-mails go to</span>
         <input type="text" id="mainMail" style="flex:1 1 280px" placeholder="name@example.com, other@example.com">
@@ -258,6 +258,13 @@
         <button class="reset" id="mainMailReset" title="Back to orchestrator.json">↺</button>
       </div>
       <div class="sub-line" id="mainMailNote"></div>
+      <div class="tool" id="mainTgBox" title="The same messages as the e-mails, on Telegram, as their subject with a 📄 Details button (pressed: the message opens to the full text while the orchestrator runs): a channel (@name, or its -100… number; the bot must be an admin there), a group the bot is in, or a person who pressed Start on the bot. A clan with its own chat gets its clan information there; errors and other technical messages always come here.">
+        <span class="field">Telegram to</span>
+        <input type="text" id="mainTg" style="flex:1 1 280px" placeholder="@channelname or -1001234567890">
+        <button class="btn" id="mainTgSave">Save</button>
+        <button class="reset" id="mainTgReset" title="Back to orchestrator.json">↺</button>
+      </div>
+      <div class="sub-line" id="mainTgNote"></div>
       <h2>Stay Alive accounts <span class="info" tabindex="0" title="Accounts in vacation mode: logged in about every 12 hours to claim their chests and renew the Peace Shield.">ⓘ</span></h2>
       <div class="cards" id="vacation"></div>
     </section>
@@ -542,8 +549,19 @@
         shieldHtml(c.shield) +
         '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
           (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
+        tgFieldHtml(c, over, file) +
       "</div>" +
     "</div>";
+  }
+
+  // The clan's own Telegram chat for its messages (errors, resets, game data, towers, shield)
+  function tgFieldHtml(c, over, file) {
+    const known = c.telegram_chat_id !== undefined, has = "telegram_chat_id" in over;
+    const shown = has ? over.telegram_chat_id : String(file.telegram_chat_id || "");
+    const main = String((data.status || {}).telegramChatId || "");
+    return '<span class="field" title="' + attr(known ? "Where this clan's information also goes on Telegram (period resets, new periods, game data imports, tower registrations), as its subject with a Details button. Errors and other technical messages never go here: only to the main chat. @channelname or its number; several: separate with commas. Empty: the main chat (Stay Alive tab)." : "Update the chesttracker on the PC to set this here") + '">Telegram ' +
+      '<input type="text" data-clan-tg="1" data-clan="' + attr(c.name) + '" value="' + attr(shown) + '" placeholder="' + attr(main ? "main: " + main : "main chat") + '" style="width:180px"' + (known ? "" : " disabled") + ">" +
+      (has ? (String(c.telegram_chat_id || "") === over.telegram_chat_id ? "" : WAIT) + resetBtn("clan", c.name, "telegram_chat_id") : "") + "</span>";
   }
 
   function gameDataHtml(c) {
@@ -747,6 +765,15 @@
       ? "The chesttracker on the PC needs its next update before it uses this."
       : set ? "Set here. ↺ goes back to orchestrator.json on the PC: " + (prettyMails(st.emailToFile) || "nobody") + "."
         : "From orchestrator.json on the PC (nothing saved here yet).";
+    const tgSet = data.settings && data.settings.orchestrator && data.settings.orchestrator.telegram_chat_id;
+    if (document.activeElement !== $("mainTg")) $("mainTg").value = prettyMails(tgSet || st.telegramChatId || "");
+    $("mainTgReset").classList.toggle("hidden", !tgSet);
+    $("mainTgNote").textContent = !data.status ? "" : st.telegramReady === undefined
+      ? "The chesttracker on the PC needs its next update before it sends to Telegram."
+      : (st.telegramReady ? "" : "⚠ No bot token on the PC yet (environment variable TB_TELEGRAM_BOT_TOKEN): nothing goes to Telegram. ") +
+        (tgSet ? "Set here. ↺ goes back to orchestrator.json on the PC: " + (prettyMails(st.telegramChatIdFile) || "none") + "."
+          : st.telegramChatId ? "From orchestrator.json on the PC (nothing saved here yet)." : "No Telegram chat set: only e-mails.");
+    const mainTg = prettyMails(st.telegramChatId);
     const main = prettyMails(st.emailTo);
     const list = st.vacation || [];
     $("vacation").innerHTML = list.length ? list.map(v => {
@@ -762,6 +789,8 @@
       };
       const mKnown = v.emailTo !== undefined, mHas = "email_to" in over;
       const shown = mHas ? over.email_to : (mKnown ? file.email_to || "" : "");
+      const tKnown = v.telegramChatId !== undefined, tHas = "telegram_chat_id" in over;
+      const tShown = tHas ? over.telegram_chat_id : (tKnown ? file.telegram_chat_id || "" : "");
       return '<div class="card' + (on ? " on" : " off") + '">' +
         '<div class="row">' +
           sw(on, 'data-flag="vacation|' + attr(v.name) + '|enabled"', "Stay Alive logins for " + v.name) +
@@ -777,6 +806,8 @@
           flag("check_shield", "checkShield", "Peace Shield", "Check the Peace Shield at each login, and set one up again when none is active. Off: the shield isn't looked at.") +
           '<span class="field" title="Who gets this account\'s e-mails (several: separate with commas). Empty: the main address.">E-mails to <input type="text" data-vac-mail="' + attr(v.name) + '" value="' + attr(shown) + '" placeholder="' + attr(main ? "main: " + main : "main address") + '" style="width:240px"' + (mKnown ? "" : " disabled") + ">" +
             (mHas ? ((v.emailTo || "") === over.email_to ? "" : WAIT) + resetBtn("vacation", v.name, "email_to") : "") + "</span>" +
+          '<span class="field" title="' + attr(tKnown ? "This account's Telegram chat: @channelname or its number (several: separate with commas). Empty: the main chat." : "Update the chesttracker on the PC to set this here") + '">Telegram <input type="text" data-vac-tg="' + attr(v.name) + '" value="' + attr(tShown) + '" placeholder="' + attr(mainTg ? "main: " + mainTg : "main chat") + '" style="width:200px"' + (tKnown ? "" : " disabled") + ">" +
+            (tHas ? ((v.telegramChatId || "") === over.telegram_chat_id ? "" : WAIT) + resetBtn("vacation", v.name, "telegram_chat_id") : "") + "</span>" +
         "</div>" +
       "</div>";
     }).join("") : '<div class="empty">No Stay Alive accounts in orchestrator.json (vacation_accounts)' + (data.status ? "" : " (or no sync yet)") + ".</div>";
@@ -786,6 +817,12 @@
     if (!reset && !value) { status("Give at least one e-mail address, or ↺ to go back to orchestrator.json.", false); return; }
     const r = await send({ set: { scope: "orchestrator", field: "email_to", value: reset ? null : value } });
     if (r) $("mainMail").blur();
+  }
+  async function saveMainTg(reset) {
+    const value = $("mainTg").value.trim();
+    if (!reset && !value) { status("Give a Telegram chat (@channelname or its number), or ↺ to go back to orchestrator.json.", false); return; }
+    const r = await send({ set: { scope: "orchestrator", field: "telegram_chat_id", value: reset ? null : value } });
+    if (r) $("mainTg").blur();
   }
 
   // ---------------------------------------------------------------- activity
@@ -848,12 +885,14 @@
     if (t.matches("a[data-tab]")) { ev.preventDefault(); showTab(t.getAttribute("data-tab")); return; }
     if (t.id === "reload") { load(); if (access) loadAccess(); return; }
     if (t.id === "resetAll") {
-      if (confirm("Put every clan and Stay Alive account setting made here back to orchestrator.json? (Who gets the e-mails stays.) After changing orchestrator.json, restart the orchestrator so it reads the file again.")) send({ resetAll: true });
+      if (confirm("Put every clan and Stay Alive account setting made here back to orchestrator.json? (Who gets the e-mails and the main Telegram chat stay.) After changing orchestrator.json, restart the orchestrator so it reads the file again.")) send({ resetAll: true });
       return;
     }
     if (t.id === "vRun") { runVoltron(t.dataset.clan); return; }
     if (t.id === "mainMailSave") { saveMainMail(false); return; }
     if (t.id === "mainMailReset") { saveMainMail(true); return; }
+    if (t.id === "mainTgSave") { saveMainTg(false); return; }
+    if (t.id === "mainTgReset") { saveMainTg(true); return; }
     if (t.id === "addPerson") {
       const e = $("newPerson").value.trim().toLowerCase();
       if (!e) return;
@@ -929,10 +968,19 @@
       setValue("clan", name, "interval_hours", n, file > 0 ? file : null);
       return;
     }
-    if (t.dataset.towerSet) {
-      const name = t.dataset.clan, f = t.dataset.towerSet;
+    if (t.dataset.towerSet || t.dataset.clanTg) {
+      const name = t.dataset.clan, f = t.dataset.towerSet || "telegram_chat_id";
       const value = t.value.trim().replace(/\s+/g, " "), file = String(fileOf(name)[f] || "");
-      send({ set: { scope: "clan", name, field: f, value: !value || value === file ? null : value } });
+      send({ set: { scope: "clan", name, field: f, value: !value || value === file ? null : value } },
+        t.dataset.clanTg ? (value ? "Saved. " + name + "'s Telegram messages go there from the PC's next sync." : "Back to the main Telegram chat (or orchestrator.json's).") : undefined);
+      return;
+    }
+    if (t.dataset.vacTg) {
+      const name = t.dataset.vacTg;
+      const v = (((data.status || {}).vacation) || []).find(x => x.name === name) || {};
+      const value = t.value.trim(), file = String((v.file || {}).telegram_chat_id || "");
+      send({ set: { scope: "vacation", name, field: "telegram_chat_id", value: !value || value === file ? null : value } },
+        value ? "Saved. " + name + "'s Telegram messages go there from the PC's next sync." : "Back to the main Telegram chat (or orchestrator.json's).");
       return;
     }
     if (t.dataset.vacMail) {
