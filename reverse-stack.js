@@ -49,8 +49,14 @@
         else if (column === "mounted") { st = MOUNTED[level]; hp = 3 * st; lead = 2; }
         else { st = HUMAN[level]; hp = 3 * st; lead = 1; }
         const [bSt, bHp] = (bonuses && bonuses[BONUS_KIND[kind] || kind]) || [0, 0];
-        out.push({ level, group, column, key: `${kind}#${keyTier}`,
-                   strength: st * (100 + bSt + (epic || 0)), health: hp * (100 + bHp), leadership: lead, count: 0 });
+        const stack = { level, group, column, key: `${kind}#${keyTier}`,
+                        strength: st * (100 + bSt + (epic || 0)), health: hp * (100 + bHp), leadership: lead, count: 0 };
+        if (group === "E") { // one Guardsman Melee unit of this level, for its Melee count
+          const mKind = tier ? GUARD.melee : G12.melee;
+          const [mSt, mHp] = (bonuses && bonuses[BONUS_KIND[mKind] || mKind]) || [0, 0];
+          stack.meleeUnit = [HUMAN[level] * (100 + mSt + (epic || 0)), 3 * HUMAN[level] * (100 + mHp)];
+        }
+        out.push(stack);
       }
     }
     return out;
@@ -71,10 +77,24 @@
   // units, so the chain jumped in ~10% steps and left Leadership unused.
   const holdsBack = (s) => s.group !== "E" && s.column !== "flying";
 
+  // Engineering as the x1.6 formula (2026-12-08, the user): each level's siege
+  // engines = that level's Melee count / 10 (Guardsman Melee, else Specialist
+  // Melee, else what Guardsman Melee would get there), not sized from the chain.
+  const below = (st, hp, red, green) => Math.min(maxBelow(st, red), green === Infinity ? Infinity : maxBelow(hp, green));
+
   function fill(list, limit) {
-    let red = limit, green = Infinity, used = 0;
+    let red = limit, green = Infinity, used = 0, level = null, start = [red, green];
+    const melee = {};
     for (const s of list) {
-      const n = Math.min(maxBelow(s.strength, red), green === Infinity ? Infinity : maxBelow(s.health, green));
+      if (s.level !== level) { level = s.level; start = [red, green]; }
+      let n;
+      if (s.group === "E") {
+        const ref = s.level in melee ? melee[s.level] : below(s.meleeUnit[0], s.meleeUnit[1], start[0], start[1]);
+        n = Math.round(ref / 10);
+      } else {
+        n = below(s.strength, s.health, red, green);
+        if (s.column === "melee" && (s.group === "G" || !(s.level in melee))) melee[s.level] = n;
+      }
       s.count = n;
       if (n > 0) { // 0 doesn't hold back the rest
         if (holdsBack(s)) { red = n * s.strength; green = n * s.health; }
