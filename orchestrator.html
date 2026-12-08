@@ -550,11 +550,21 @@
         '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
           (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
         tgFieldHtml(c, over, file) +
+        viaHtml("clan", c.name, c.notify_via, over, file, c.notify_via !== undefined) +
       "</div>" +
     "</div>";
   }
 
   // The clan's own Telegram chat for its messages (errors, resets, game data, towers, shield)
+  const VIA_OPTS = [["both", "E-mail + Telegram"], ["email", "E-mail only"], ["telegram", "Telegram only"]];
+  // How a clan's / Stay Alive account's messages go out (notify_via)
+  function viaHtml(scope, name, effective, over, file, known) {
+    const has = "notify_via" in over, value = has ? over.notify_via : (file.notify_via || "both");
+    return '<span class="field" title="' + attr(known ? "How " + name + "'s messages go out: by e-mail, on Telegram or both. ↺ goes back to orchestrator.json." : "Update the chesttracker on the PC to set this here") + '">Messages ' +
+      '<select data-via="' + scope + "|" + attr(name) + '"' + (known ? "" : " disabled") + ">" +
+        VIA_OPTS.map(([v, l]) => '<option value="' + v + '"' + (v === value ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" +
+      (has ? ((effective || "both") === over.notify_via ? "" : WAIT) + resetBtn(scope, name, "notify_via") : "") + "</span>";
+  }
   function tgFieldHtml(c, over, file) {
     const known = c.telegram_chat_id !== undefined, has = "telegram_chat_id" in over;
     const shown = has ? over.telegram_chat_id : String(file.telegram_chat_id || "");
@@ -808,6 +818,7 @@
             (mHas ? ((v.emailTo || "") === over.email_to ? "" : WAIT) + resetBtn("vacation", v.name, "email_to") : "") + "</span>" +
           '<span class="field" title="' + attr(tKnown ? "This account's Telegram chat: @channelname or its number (several: separate with commas). Empty: the main chat." : "Update the chesttracker on the PC to set this here") + '">Telegram <input type="text" data-vac-tg="' + attr(v.name) + '" value="' + attr(tShown) + '" placeholder="' + attr(mainTg ? "main: " + mainTg : "main chat") + '" style="width:200px"' + (tKnown ? "" : " disabled") + ">" +
             (tHas ? ((v.telegramChatId || "") === over.telegram_chat_id ? "" : WAIT) + resetBtn("vacation", v.name, "telegram_chat_id") : "") + "</span>" +
+          viaHtml("vacation", v.name, v.notifyVia, over, file, v.notifyVia !== undefined) +
         "</div>" +
       "</div>";
     }).join("") : '<div class="empty">No Stay Alive accounts in orchestrator.json (vacation_accounts)' + (data.status ? "" : " (or no sync yet)") + ".</div>";
@@ -973,6 +984,15 @@
       const value = t.value.trim().replace(/\s+/g, " "), file = String(fileOf(name)[f] || "");
       send({ set: { scope: "clan", name, field: f, value: !value || value === file ? null : value } },
         t.dataset.clanTg ? (value ? "Saved. " + name + "'s Telegram messages go there from the PC's next sync." : "Back to the main Telegram chat (or orchestrator.json's).") : undefined);
+      return;
+    }
+    if (t.dataset.via) {
+      const [scope, name] = t.dataset.via.split("|");
+      const file = scope === "clan" ? fileOf(name)
+        : ((((data.status || {}).vacation) || []).find(x => x.name === name) || {}).file || {};
+      const label = (VIA_OPTS.find(o => o[0] === t.value) || [, t.value])[1];
+      send({ set: { scope, name, field: "notify_via", value: t.value === (file.notify_via || "both") ? null : t.value } },
+        "Saved: " + name + "'s messages — " + label + ". The PC uses it from its next sync.");
       return;
     }
     if (t.dataset.vacTg) {
