@@ -9,6 +9,7 @@
 <link rel="icon" href="tools-logo.png" />
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="session.js"></script>
+<script src="reverse-stack.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
@@ -424,8 +425,14 @@
 
     <!-- ── Reverse (reverse stack by leadership, 2026-11-24) ── -->
     <div id="panel-reverse" role="tabpanel" class="hidden">
-      <p class="hint" style="margin:0 2px 12px">Reverse stack: troop counts per G level from your Leadership alone — troop stats don't matter here.</p>
+      <p class="hint" style="margin:0 2px 12px" id="rs-intro">Reverse stack: troop counts per G level from your Leadership alone — troop stats don't matter here.</p>
       <div class="stack rs-form">
+        <label class="field"><span>Formula</span>
+          <select id="rs-mode">
+            <option value="highest_first">Highest level killed first</option>
+            <option value="fixed_step">Fixed ×1.6 per level</option>
+          </select>
+        </label>
         <label class="field" id="rs-record-field"><span>Take Leadership from record</span>
           <select id="rs-record"></select>
         </label>
@@ -440,7 +447,7 @@
       </div>
       <div class="rs-include">
         <div class="section-title"><span>Troops to include</span></div>
-        <p class="hint">Tap the levels you have of each kind. The counts stay the same; counts for levels you leave out are greyed out (the apps also leave them out when writing to the game or training).</p>
+        <p class="hint" id="rs-hint">Tap the levels you have of each kind. The counts stay the same; counts for levels you leave out are greyed out (the apps also leave them out when writing to the game or training).</p>
         <div id="rs-include"></div>
       </div>
       <div id="rs-results"></div>
@@ -1540,6 +1547,14 @@
   const RS_LEVEL_KEY = "tbtools.calc.rs.level";
   const RS_LEAD_KEY = "tbtools.calc.rs.leadership";
   const RS_RECORD_KEY = "tbtools.calc.rs.record";
+  const RS_MODE_KEY = "tbtools.calc.rs.mode";
+  // Two formulas (2026-12-08): "Highest level killed first" (the default,
+  // reverse-stack.js) and the fixed x1.6 step above.
+  const RS_HINTS = {
+    highest_first: ["Highest level killed first: every level you choose, each stack a little weaker than the one above it, so your highest level fights (and falls) first. Uses the troop bonuses of the record you pick.",
+      "Tap the levels you have of each kind. Only the levels selected get troops; your Leadership is shared over them."],
+    fixed_step: [$("rs-intro").textContent, $("rs-hint").textContent],
+  };
   // Troops to include (2026-11-24): an account can be further along in one
   // kind than another (G7, but S3 and E3). The counts stay as they are; a
   // count nobody brings is greyed out. Same as the apps (ReverseStack.kt,
@@ -1617,8 +1632,21 @@
     const out = $("rs-results");
     renderReverseInclude(level);
     const sel = rsSelection();
+    const mode = $("rs-mode").value;
+    [$("rs-intro").textContent, $("rs-hint").textContent] = RS_HINTS[mode];
     if (!(leadership > 0)) {
       out.innerHTML = `<div class="msg">Enter your Leadership (or pick a record) to see the troop counts.</div>`;
+      return;
+    }
+    if (mode === "highest_first") {
+      const rec = data && data.records ? data.records[$("rs-record").value] : null;
+      const [bonuses, epic] = ReverseChain.recordBonuses(rec);
+      const list = ReverseChain.stacks(level, sel, bonuses, epic);
+      const used = ReverseChain.solve(list, leadership);
+      out.innerHTML = ReverseChain.tableHtml(list, level, used, leadership) + `<div class="rs-notes">` +
+        `<p><strong>Included:</strong> ${esc(rsSelectionText(sel, level) || "nothing")}</p>` +
+        (rec ? "" : `<p><strong>No record picked:</strong> troop bonuses count as 0. Pick a record for counts that match your own bonuses.</p>`) +
+        `<p><strong>Order:</strong> the stacks go from the top level down; within a level Engineer corps, Specialists, then Guardsmen.</p></div>`;
       return;
     }
     const whole = (n) => Math.round(n).toLocaleString();
@@ -1650,6 +1678,8 @@
   $("rs-level").innerHTML = Object.keys(RS_DIVISORS).map((g) => `<option value="${g}">G${g}</option>`).join("");
   $("rs-level").value = RS_DIVISORS[recall(RS_LEVEL_KEY)] ? recall(RS_LEVEL_KEY) : "7";
   $("rs-leadership").value = recall(RS_LEAD_KEY) || "";
+  $("rs-mode").value = RS_HINTS[recall(RS_MODE_KEY)] ? recall(RS_MODE_KEY) : "highest_first";
+  $("rs-mode").addEventListener("change", () => { store(RS_MODE_KEY, $("rs-mode").value); renderReverse(); });
   $("rs-level").addEventListener("change", () => { store(RS_LEVEL_KEY, $("rs-level").value); renderReverse(); });
   $("rs-leadership").addEventListener("input", () => {
     $("rs-record").value = "";

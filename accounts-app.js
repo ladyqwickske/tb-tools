@@ -691,7 +691,13 @@ async function sendList() {
 }
 
 // ── Reverse (reverse stack) ──────────────────────────────────────
-// Same formula as calculator.html / ReverseStack.kt / reverse_stack.py.
+// Same formulas as calculator.html / ReverseStack.kt / reverse_stack.py: "Highest
+// level killed first" (the default, reverse-stack.js) or the fixed x1.6 step.
+const RS_HINTS = {
+  highest_first: ["Highest level killed first: every level you choose, each stack a little weaker than the one above it, so your highest level fights (and falls) first. Uses the troop bonuses of the registration you pick.",
+    "Tap the levels you have of each kind. Only the levels selected get troops; your Leadership is shared over them."],
+  fixed_step: [$("rs-intro").textContent, $("rs-hint").textContent],
+};
 const RS_DIVISORS = { 1: 5, 2: 13, 3: 25.80, 4: 46.28, 5: 105.26, 6: 199.63, 7: 350.63, 8: 592.22, 9: 978.77 };
 const RS_KINDS = [["G", "Guardsmen"], ["S", "Specialists"], ["E", "Engineer corps"]];
 const rsSelKey = (kind) => `tbtools.calc.rs.include.${kind}`;
@@ -720,7 +726,18 @@ function renderReverse() {
   $("rs-include").innerHTML = RS_KINDS.map(([kind, name]) => `<div class="rs-kind"><span>${name}</span>` +
     Array.from({ length: level }, (_, i) => i + 1).map((l) =>
       `<button type="button" class="rs-lvl" data-kind="${kind}" data-level="${l}" aria-pressed="${sel[kind].has(l)}">${kind}${l}</button>`).join("") + `</div>`).join("");
+  const mode = $("rs-mode").value;
+  [$("rs-intro").textContent, $("rs-hint").textContent] = RS_HINTS[mode];
   if (!(leadership > 0)) { $("rs-results").innerHTML = `<div class="msg">Enter your Leadership (or pick a registration) to see the troop counts.</div>`; return; }
+  if (mode === "highest_first") {
+    const reg = data && data.registrations ? data.registrations[$("rs-reg").value] : null;
+    const [bonuses, epic] = ReverseChain.recordBonuses(reg);
+    const list = ReverseChain.stacks(level, sel, bonuses, epic);
+    const used = ReverseChain.solve(list, leadership);
+    $("rs-results").innerHTML = ReverseChain.tableHtml(list, level, used, leadership) +
+      (reg ? "" : `<div class="rs-notes"><p><strong>No registration picked:</strong> troop bonuses count as 0. Pick a registration for counts that match your own bonuses.</p></div>`);
+    return;
+  }
   const whole = (n) => Math.round(n).toLocaleString();
   const topMelee = leadership / RS_DIVISORS[level];
   let html = `<div class="section-title"><span>Troop breakdown</span><span>G${level} · ${whole(leadership)} Leadership</span></div>` +
@@ -796,6 +813,8 @@ $("undo-go").addEventListener("click", async () => {
 $("rs-level").innerHTML = Object.keys(RS_DIVISORS).map((g) => `<option value="${g}">G${g}</option>`).join("");
 $("rs-level").value = RS_DIVISORS[recall("tbtools.calc.rs.level")] ? recall("tbtools.calc.rs.level") : "7";
 $("rs-level").addEventListener("change", () => { store("tbtools.calc.rs.level", $("rs-level").value); renderReverse(); });
+$("rs-mode").value = RS_HINTS[recall("tbtools.calc.rs.mode")] ? recall("tbtools.calc.rs.mode") : "highest_first";
+$("rs-mode").addEventListener("change", () => { store("tbtools.calc.rs.mode", $("rs-mode").value); renderReverse(); });
 $("rs-leadership").addEventListener("input", () => { $("rs-reg").value = ""; renderReverse(); });
 $("rs-reg").addEventListener("change", () => {
   const reg = data.registrations[$("rs-reg").value];
