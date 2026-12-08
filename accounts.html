@@ -9,6 +9,7 @@
 <link rel="icon" href="tools-logo.png" />
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="session.js"></script>
+<script src="reverse-stack.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
@@ -222,8 +223,14 @@
 
     <!-- Reverse stack (leadership from a registration) -->
     <div id="panel-reverse" role="tabpanel" class="hidden">
-      <p class="hint" style="margin:0 2px 12px">Reverse stack: troop counts per G level from your Leadership alone — troop stats don't matter here.</p>
+      <p class="hint" style="margin:0 2px 12px" id="rs-intro">Reverse stack: troop counts per G level from your Leadership alone — troop stats don't matter here.</p>
       <div class="stack rs-form">
+        <label class="field"><span>Formula</span>
+          <select id="rs-mode">
+            <option value="highest_first">Highest level killed first</option>
+            <option value="fixed_step">Fixed ×1.6 per level</option>
+          </select>
+        </label>
         <label class="field" id="rs-reg-field"><span>Take Leadership from registration</span>
           <select id="rs-reg"></select>
         </label>
@@ -236,7 +243,7 @@
       </div>
       <div class="rs-include">
         <div class="section-title"><span>Troops to include</span></div>
-        <p class="hint">Tap the levels you have of each kind. The counts stay the same; counts for levels you leave out are greyed out.</p>
+        <p class="hint" id="rs-hint">Tap the levels you have of each kind. The counts stay the same; counts for levels you leave out are greyed out.</p>
         <div id="rs-include"></div>
       </div>
       <div id="rs-results"></div>
