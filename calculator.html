@@ -1646,7 +1646,7 @@
       out.innerHTML = ReverseChain.tableHtml(list, level, used, leadership) + `<div class="rs-notes">` +
         `<p><strong>Included:</strong> ${esc(rsSelectionText(sel, level) || "nothing")}</p>` +
         (rec ? "" : `<p><strong>No record picked:</strong> troop bonuses count as 0. Pick a record for counts that match your own bonuses.</p>`) +
-        `<p><strong>Order:</strong> the stacks go from the top level down; within a level Engineer corps, Specialists, then Guardsmen.</p></div>`;
+        `<p><strong>Order:</strong> the stacks go from the top level down; within a level Specialists, Guardsmen, flying, then Engineer corps.</p></div>`;
       return;
     }
     const whole = (n) => Math.round(n).toLocaleString();

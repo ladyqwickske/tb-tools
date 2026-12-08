@@ -24,8 +24,8 @@
   const GUARD = { melee: "punisher", ranged: "purifier", mounted: "smiter", flying: "corax" };
   const SPEC = { melee: "duelist", ranged: "legitimist", mounted: "whitemane", flying: "royal_lion" };
   const G12 = { melee: "spearman", ranged: "archer", mounted: "rider" };
-  const LEVEL_ORDER = [["E", "siege"], ["S", "flying"], ["S", "melee"], ["S", "mounted"], ["S", "ranged"],
-                       ["G", "melee"], ["G", "mounted"], ["G", "flying"], ["G", "ranged"]];
+  const LEVEL_ORDER = [["S", "melee"], ["S", "mounted"], ["S", "ranged"], ["G", "melee"], ["G", "mounted"],
+                       ["G", "ranged"], ["S", "flying"], ["G", "flying"], ["E", "siege"]];
 
   // sel: { G: Set, S: Set, E: Set } of levels; bonuses: kind -> [Strength %, Health %].
   function stacks(top, sel, bonuses, epic) {
@@ -64,25 +64,35 @@
     return Math.max(n, 0);
   }
 
-  function fill(list, top) {
-    let red = 0, green = 0, used = 0;
-    list.forEach((s, i) => {
-      const n = i === 0 ? top : Math.min(maxBelow(s.strength, red), maxBelow(s.health, green));
+  // Siege engines and flying troops are sized below the stack before them
+  // but don't hold back the rest (2026-12-08, see reverse_stack.py
+  // _holds_back): siege cards have Health = 6x Strength (3x for the rest),
+  // which halved every level down to G1, and a flying stack is a handful of
+  // units, so the chain jumped in ~10% steps and left Leadership unused.
+  const holdsBack = (s) => s.group !== "E" && s.column !== "flying";
+
+  function fill(list, limit) {
+    let red = limit, green = Infinity, used = 0;
+    for (const s of list) {
+      const n = Math.min(maxBelow(s.strength, red), green === Infinity ? Infinity : maxBelow(s.health, green));
       s.count = n;
-      if (n > 0) { red = n * s.strength; green = n * s.health; used += n * s.leadership; } // 0 doesn't hold back the rest
-    });
+      if (n > 0) { // 0 doesn't hold back the rest
+        if (holdsBack(s)) { red = n * s.strength; green = n * s.health; }
+        used += n * s.leadership;
+      }
+    }
     return used;
   }
 
   // Largest chain within leadership: sets the counts, returns the Leadership used.
   function solve(list, leadership) {
     if (!list.length || !(leadership > 0)) { list.forEach((s) => { s.count = 0; }); return 0; }
-    let lo = 0, hi = Math.floor(leadership / list[0].leadership);
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi + 1) / 2);
-      if (fill(list, mid) <= leadership) lo = mid; else hi = mid - 1;
+    // The largest Strength limit for the top level that fits (the Leadership used only grows with it).
+    let lo = 0, hi = leadership * Math.max(...list.map((s) => s.strength)) * 2;
+    for (let i = 0; i < 100; i++) {
+      const mid = (lo + hi) / 2;
+      if (fill(list, mid) <= leadership) lo = mid; else hi = mid;
     }
-    if (lo === 0) { list.forEach((s) => { s.count = 0; }); return 0; }
     return fill(list, lo);
   }
 
