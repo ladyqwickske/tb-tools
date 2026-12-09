@@ -258,8 +258,8 @@
         <button class="reset" id="mainMailReset" title="Back to orchestrator.json">↺</button>
       </div>
       <div class="sub-line" id="mainMailNote"></div>
-      <div class="tool" id="mainTgBox" title="The same messages as the e-mails, on Telegram, as their subject with a 📄 Details button (pressed: the message opens to the full text while the orchestrator runs): a channel (@name, or its -100… number; the bot must be an admin there), a group the bot is in, or a person who pressed Start on the bot. A clan with its own chat gets its clan information there; errors and other technical messages always come here.">
-        <span class="field">Telegram to</span>
+      <div class="tool" id="mainTgBox" title="The same messages as the e-mails, on Telegram, as their subject with a 📄 Details button (pressed: the message opens to the full text while the orchestrator runs): a channel (@name, or its -100… number; the bot must be an admin there), a group the bot is in, or a person who pressed Start on the bot. This is the admin chat: errors and other technical messages always come here, and so does whatever a clan routes to \"Admin chat\" (set per clan, \"Telegram goes to\").">
+        <span class="field">Admin Telegram to</span>
         <input type="text" id="mainTg" style="flex:1 1 280px" placeholder="@channelname or -1001234567890">
         <button class="btn" id="mainTgSave">Save</button>
         <button class="reset" id="mainTgReset" title="Back to orchestrator.json">↺</button>
@@ -552,6 +552,7 @@
         tgFieldHtml(c, over, file) +
         viaHtml("clan", c.name, c.notify_via, over, file, c.notify_via !== undefined) +
       "</div>" +
+      routesHtml(c, over, file) +
     "</div>";
   }
 
@@ -564,6 +565,24 @@
       '<select data-via="' + scope + "|" + attr(name) + '"' + (known ? "" : " disabled") + ">" +
         VIA_OPTS.map(([v, l]) => '<option value="' + v + '"' + (v === value ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" +
       (has ? ((effective || "both") === over.notify_via ? "" : WAIT) + resetBtn(scope, name, "notify_via") : "") + "</span>";
+  }
+  // Which Telegram chat each kind of a clan's messages goes to: the admin chat (the Stay Alive tab's main
+  // chat), the clan's own chat, both or none. Errors and other technical messages always go to the admin chat.
+  const ROUTE_KINDS = [["growth", "Growth checks", "admin"], ["import", "Imports", "admin"], ["period", "Period reports", "clan"], ["other", "Other", "clan"]];
+  const ROUTE_OPTS = [["admin", "Admin chat"], ["clan", "Clan chat"], ["both", "Both"], ["off", "Not on Telegram"]];
+  function routesHtml(c, over, file) {
+    const known = c.telegram_growth !== undefined;
+    const tip = known
+      ? "Where this clan's messages go on Telegram: the admin chat (main chat, Stay Alive tab), the clan's own chat (the Telegram field above), both, or not at all. Growth checks and imports: Voltron imports, the calendar, the in-game tournament journal and the chest import report. Period reports: period resets and new periods. Other: towers, shield, resources. Errors and other technical messages always go to the admin chat. A clan without its own chat uses the admin chat. ↺ goes back to the default."
+      : "Update the chesttracker on the PC to set this here";
+    return '<div class="settings" title="' + attr(tip) + '"><span class="meta">Telegram goes to</span>' +
+      ROUTE_KINDS.map(([kind, label, dflt]) => {
+        const f = "telegram_" + kind, has = f in over;
+        const value = has ? over[f] : (file[f] || dflt);
+        return '<span class="field">' + label + ' <select data-route="' + attr(c.name) + "|" + f + '"' + (known ? "" : " disabled") + ">" +
+          ROUTE_OPTS.map(([v, l]) => '<option value="' + v + '"' + (v === value ? " selected" : "") + ">" + l + (v === dflt ? " (default)" : "") + "</option>").join("") + "</select>" +
+          (has ? ((c[f] || dflt) === over[f] ? "" : WAIT) + resetBtn("clan", c.name, f) : "") + "</span>";
+      }).join("") + "</div>";
   }
   function tgFieldHtml(c, over, file) {
     const known = c.telegram_chat_id !== undefined, has = "telegram_chat_id" in over;
@@ -984,6 +1003,14 @@
       const value = t.value.trim().replace(/\s+/g, " "), file = String(fileOf(name)[f] || "");
       send({ set: { scope: "clan", name, field: f, value: !value || value === file ? null : value } },
         t.dataset.clanTg ? (value ? "Saved. " + name + "'s Telegram messages go there from the PC's next sync." : "Back to the main Telegram chat (or orchestrator.json's).") : undefined);
+      return;
+    }
+    if (t.dataset.route) {
+      const [name, f] = t.dataset.route.split("|");
+      const dflt = (ROUTE_KINDS.find(k => "telegram_" + k[0] === f) || [, , "admin"])[2];
+      const label = (ROUTE_OPTS.find(o => o[0] === t.value) || [, t.value])[1];
+      send({ set: { scope: "clan", name, field: f, value: t.value === (fileOf(name)[f] || dflt) ? null : t.value } },
+        "Saved: " + name + " — " + label + ". The PC uses it from its next sync.");
       return;
     }
     if (t.dataset.via) {
