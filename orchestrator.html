@@ -568,12 +568,12 @@
   }
   // Which Telegram chat each kind of a clan's messages goes to: the admin chat (the Stay Alive tab's main
   // chat), the clan's own chat, both or none. Errors and other technical messages always go to the admin chat.
-  const ROUTE_KINDS = [["growth", "Growth checks", "admin"], ["import", "Imports", "admin"], ["period", "Period reports", "clan"], ["other", "Other", "clan"]];
+  const ROUTE_KINDS = [["growth", "Growth checks", "admin"], ["import", "Imports", "admin"], ["period", "Period resets", "admin"], ["towers", "Towers", "admin"], ["other", "Other", "admin"]];
   const ROUTE_OPTS = [["admin", "Admin chat"], ["clan", "Clan chat"], ["both", "Both"], ["off", "Not on Telegram"]];
   function routesHtml(c, over, file) {
     const known = c.telegram_growth !== undefined;
     const tip = known
-      ? "Where this clan's messages go on Telegram: the admin chat (main chat, Stay Alive tab), the clan's own chat (the Telegram field above), both, or not at all. Growth checks and imports: Voltron imports, the calendar, the in-game tournament journal and the chest import report. Period reports: period resets and new periods. Other: towers, shield, resources. Errors and other technical messages always go to the admin chat. A clan without its own chat uses the admin chat. ↺ goes back to the default."
+      ? "Where this clan's messages go on Telegram: the admin chat (main chat, Stay Alive tab), the clan's own chat (the Telegram field above), both, or not at all. Growth checks, Imports (Voltron, calendar, tournament journal, chest import report), Period resets (the notice that a period was reset / a new one started), Towers (registrations, every 2 hours on the towers day) and Other (shield, resources) all go to the admin chat unless you choose otherwise here. The period RESULTS (the performance report) are posted by the clan's database, to the clan channel set on its Admin → Telegram tab. Errors and other technical messages always go to the admin chat. A clan without its own chat uses the admin chat. ↺ goes back to the default."
       : "Update the chesttracker on the PC to set this here";
     return '<div class="settings" title="' + attr(tip) + '"><span class="meta">Telegram goes to</span>' +
       ROUTE_KINDS.map(([kind, label, dflt]) => {
