@@ -670,7 +670,7 @@
     if (t.labels && t.labels[tier]) return t.labels[tier];
     return tier === 7 && t.label_tier7 ? t.label_tier7 : t.label;
   }
-  // "II" / "I" / "VII" badge -- none for the single-tier Mercenaries.
+  // "IX" / "VIII" / "VII" badge (the game's names since 2026-12-10) -- none for the single-tier Mercenaries.
   function tierBadge(kind, tier) {
     return catalog.troops[kind].tiers.length > 1 ? catalog.tier_labels[tier] : "";
   }
@@ -999,7 +999,7 @@
   let TIER_ROWS = [];
   const STACK_GROUPS = ["Guardsman", "Specialist", "Monster"];
   const STACK_CHOICES = [1, 2, 3];
-  const CHOOSER_TIER_LABELS = { 2: "IX", 1: "VIII" }; // real troop level; tiles keep II / I
+  const CHOOSER_TIER_LABELS = { 2: "IX", 1: "VIII" }; // real troop level, as the tiles (catalog.tier_labels) since 2026-12-10
   const DEFAULT_STACK = 3;
   const DEFAULT_TOP = 2;
   const groupKinds = (group) => catalog.troop_order.filter((k) => catalog.troops[k].group === group);
