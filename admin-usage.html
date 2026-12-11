@@ -106,6 +106,11 @@
   .days { width: 100%; font-size: 0.82rem; margin-top: 10px; }
   .days th { cursor: default; }
   .days td, .days th { padding: 5px 8px; }
+  .chip.reg { background: var(--emerald-bright); color: var(--void); }
+  .chip.gone { background: transparent; color: var(--ink-dim); border: 1px solid var(--panel-line); }
+  .chip.refused { background: var(--danger); color: var(--void); }
+  .sect { font-family: var(--utility); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--emerald-bright); margin: 14px 0 2px; }
+  td.mono { font-family: monospace; font-size: 0.74rem; color: var(--ink-dim); white-space: nowrap; }
 </style>
 <link rel="stylesheet" href="site-nav.css" />
 <script src="site-nav.js" defer></script>
@@ -129,7 +134,7 @@
 <main>
   <p class="admin-tabs"><a href="admin.html">cCc members</a> <a href="admin.html?view=access">Full access</a> <a href="admin-lists.html">Players' calculators</a> <a href="admin-testers.html">Testers</a> <a href="admin-subs.html">Subscriptions</a> <a href="admin-usage.html" aria-current="page">App usage</a></p>
   <h1>App usage</h1>
-  <p class="sub">Who opens the TB-Tools desktop app, on which computers and with which version. The app checks in when it starts and every 30 minutes while it's open. <em>Crypt runs</em> counts Auto-Crypt runs started (START, F9 or the scheduler), so opening the app only for the Battle Calculator doesn't count. Click a player for their day-by-day use. Only you can see this page.</p>
+  <p class="sub">Who opens the TB-Tools desktop app, on which computers and with which version. The app checks in when it starts and every 30 minutes while it's open. <em>Crypt runs</em> counts Auto-Crypt runs started (START, F9 or the scheduler), so opening the app only for the Battle Calculator doesn't count. Click a player for their day-by-day use, all their computers and their refused check-ins (when and why). Check-ins are kept 180 days. Only you can see this page.</p>
 
   <div id="g_id_signin_container"></div>
   <div class="msg hidden" id="status"></div>
@@ -215,6 +220,12 @@
     return `<span class="chip ${old ? "old" : "approved"}" title="${old ? "Latest is " + esc(latestVersion) : "Latest version"}">v${esc(v)}</span>`;
   }
 
+  // A computer counts as current if it's still registered (counts toward the
+  // device limit) or checked in during the last 30 days.
+  const isActiveDevice = (d) => d.registered === true || d.last_seen >= Date.now() / 1000 - 30 * 86400;
+  const REASONS = { no_subscription: "No subscription", subscription_expired: "Subscription expired", device_limit: "Device limit reached", invalid_token: "Invalid sign-in" };
+  const reasonText = (r) => REASONS[r] || String(r || "unknown").replace(/_/g, " ");
+
   function renderUsageTiles() {
     const now = Date.now() / 1000;
     const ppl = usage.people;
@@ -243,8 +254,11 @@
       .filter((p) => !q || [p.tb_username, p.name, p.email].some((v) => String(v || "").toLowerCase().includes(q)))
       .sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * usortDir; });
     $("usage-rows").innerHTML = shown.length ? shown.map((p) => {
-      const devs = p.devices.length ? p.devices.map((d) => `<div class="dev" title="Last seen ${esc(when(d.last_seen))}">${esc(d.device_name || "unnamed computer")} ${versionChip(d.app_version)}</div>`).join("") : `<span class="note">—</span>`;
-      const denied = p.denied_30 ? `<div class="note">${p.denied_30} refused check-in${p.denied_30 === 1 ? "" : "s"} (${esc(String(p.last_denied_reason || "").replace(/_/g, " "))})</div>` : "";
+      const shownDevs = p.devices.filter(isActiveDevice);
+      const hiddenDevs = p.devices.length - shownDevs.length;
+      const devs = (shownDevs.length ? shownDevs.map((d) => `<div class="dev" title="Last seen ${esc(when(d.last_seen))}">${esc(d.device_name || "unnamed computer")} ${versionChip(d.app_version)}${d.registered === false ? ` <span class="chip gone" title="Not in the device list any more (removed, or an old install)">not registered</span>` : ""}</div>`).join("") : `<span class="note">no computer in the last 30 days</span>`)
+        + (hiddenDevs ? `<div class="note">+ ${hiddenDevs} older computer${hiddenDevs === 1 ? "" : "s"} (open the player)</div>` : "");
+      const denied = p.denied_30 ? `<div class="note">${p.denied_30} refused check-in${p.denied_30 === 1 ? "" : "s"} in 30 days, last ${esc(when(p.last_denied_at))} (${esc(String(p.last_denied_reason || "").replace(/_/g, " "))})</div>` : "";
       const open = openPerson === p.email;
       return `
       <tr class="person" data-email="${esc(p.email)}" aria-expanded="${open}">
@@ -264,6 +278,12 @@
       const r = await api("/admin/usage/person", { email, days: 60, tz: TZ });
       if (openPerson !== email || !cell()) return;
       const byDay = new Map(r.days.map((d) => [d.day, d]));
+      const owner = usage.people.find((p) => p.email === email);
+      const devicesOf = owner ? owner.devices : [];
+      const currentDevs = devicesOf.filter(isActiveDevice), oldDevs = devicesOf.filter((d) => !isActiveDevice(d));
+      const devTable = (list) => `<table class="days"><thead><tr><th>Name</th><th>Device ID</th><th>First seen</th><th>Last seen</th><th>Check-ins</th><th>Version</th><th>Status</th></tr></thead><tbody>${list.map((d) => `
+          <tr><td>${esc(d.device_name || "unnamed computer")}</td><td class="mono" title="${esc(d.device_id)}">${esc(String(d.device_id || "").slice(0, 8))}…</td><td class="date">${esc(when(d.first_seen))}</td><td class="date">${esc(when(d.last_seen))}</td><td class="num">${d.checkins || "—"}</td><td>${d.app_version ? "v" + esc(d.app_version) : "—"}</td><td>${d.registered === null ? `<span class="chip no" title="Grandfathered account: no device limit, so computers aren't registered">no limit</span>` : d.registered ? `<span class="chip reg">registered</span>` : `<span class="chip gone">not registered</span>`}</td></tr>`).join("")}</tbody></table>`;
+      r.refused = r.refused || []; // older Worker without the refused list
       const cells = [];
       const today = new Date();
       for (let i = r.period_days - 1; i >= 0; i--) {
@@ -287,6 +307,14 @@
         <div class="legend"><span>Last ${r.period_days} days, oldest first:</span><span><i style="background:var(--panel-line)"></i>not used</span><span><i style="background:#3d5a40"></i>opened</span><span><i style="background:#6fa373"></i>open 4 h or more</span><span><i style="box-shadow:inset 0 0 0 2px var(--gold)"></i>ran Auto-Crypt</span></div>
         <div class="strip">${cells.join("")}</div>
         ${rows ? `<table class="days"><thead><tr><th>Day</th><th>First–last check-in</th><th>Open</th><th>Crypt runs</th><th>Computers</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty">Not used in the last ${r.period_days} days.</p>`}
+        <div class="sect">Computers (${currentDevs.length} current${oldDevs.length ? `, ${oldDevs.length} older` : ""})</div>
+        ${currentDevs.length ? devTable(currentDevs) : `<p class="empty">No computer in the last 30 days.</p>`}
+        ${oldDevs.length ? `<details><summary style="cursor:pointer;color:var(--ink-dim);font-size:0.8rem;margin-top:6px">Older computers (${oldDevs.length}): not seen in 30 days, mostly old installs</summary>${devTable(oldDevs)}</details>` : ""}
+        <p class="note">The app makes a new ID on every reinstall, so one PC can appear more than once. Old entries are kept in the log, just hidden here.</p>
+        <div class="sect">Refused check-ins (last ${r.period_days} days${r.refused.length >= 200 ? ", newest 200" : ""})</div>
+        ${r.refused.length ? `<table class="days"><thead><tr><th>When</th><th>Why</th><th>Computer</th><th>Device ID</th><th>Version</th></tr></thead><tbody>${r.refused.map((x) => `
+          <tr><td class="date">${esc(when(x.occurred_at))}</td><td><span class="chip refused">${esc(reasonText(x.reason))}</span></td><td>${esc(x.device_name || "—")}</td><td class="mono" title="${esc(x.device_id || "")}">${x.device_id ? esc(String(x.device_id).slice(0, 8)) + "…" : "—"}</td><td>${x.app_version ? "v" + esc(x.app_version) : "—"}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">None in the last ${r.period_days} days.</p>`}
+        <p class="note">The log doesn't record IP address or location. Check-ins and refusals are kept ${r.log_keep_days || "a limited number of"} days, then deleted automatically.</p>
         ${r.runs.length ? `<details><summary style="cursor:pointer;color:var(--ink-dim);font-size:0.8rem;margin-top:8px">Latest crypt runs (${r.runs.length})</summary><ul style="margin:6px 0 0;padding-left:18px;font-size:0.82rem;color:var(--ink-dim)">${r.runs.map((x) => `<li>${esc(when(x.started_at))} · ${esc(x.device_name || "unnamed computer")}${x.app_version ? " · v" + esc(x.app_version) : ""}</li>`).join("")}</ul></details>` : ""}`;
     } catch (err) {
       if (cell()) cell().innerHTML = `<span class="note">${esc(err.message)}</span>`;
