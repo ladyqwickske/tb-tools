@@ -629,11 +629,29 @@
       if (st.tb_username && !document.getElementById("tb-username").value) {
         document.getElementById("tb-username").value = st.tb_username;
       }
+      if (st.has_subscription) { showHasSubscription(st); return; }
       renderCccBox(st);
     } catch (err) {
       // Older Worker without /account/status: page keeps working as before.
       console.warn("account status unavailable:", err);
     }
+  }
+
+  // 2026-12-11: a subscription (or free trial) is already running, so don't offer a
+  // second checkout (it would create a second Stripe subscription).
+  function showHasSubscription(st) {
+    const escapeHtml = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const ends = st.trial_ends_at
+      ? new Date(st.trial_ends_at * 1000).toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+      : null;
+    document.getElementById("step-register").innerHTML = `
+      <div class="signed-in-as">Signed in as ${escapeHtml(currentEmail)}</div>
+      <div class="ccc-box">
+        ${ends
+          ? `<strong>Your free trial is running</strong><br>It ends on <strong>${escapeHtml(ends)}</strong>. To keep Auto-Crypt after that, add a payment method on your account page before then. If you don't, it simply stops at the end of the trial and nothing is charged. You don't need to subscribe again here.`
+          : `<strong>You already have a subscription</strong><br>You can change the plan, update your payment method or cancel on your account page.`}
+      </div>
+      <a class="cta-primary" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;" href="devices.html">${ends ? "Add payment method" : "Go to My Account"}</a>`;
   }
 
   function renderCccBox(st) {

@@ -154,8 +154,24 @@
         used — you'll be authorized automatically within a minute or two
         once Stripe confirms the payment.
       </p>
-      <p>A confirmation email and receipt are on their way to your inbox.</p>
+      <p id="receipt-note">A confirmation email and receipt are on their way to your inbox.</p>
+      <p id="trial-note" style="display:none;">
+        <strong>Your free trial has started, and no card was taken.</strong>
+        To keep Auto-Crypt after it ends, add a payment method on
+        <a href="devices.html">My Account</a> before the trial runs out
+        (7 days from today). If you don't, it simply stops and nothing is charged.
+        You don't need to subscribe again.
+      </p>
+      <a class="cta" id="trial-cta" href="devices.html" style="display:none;">Add payment method</a>
       <a class="cta" href="index.html">Back to TB Tools</a>
+      <script>
+        if (new URLSearchParams(location.search).get("trial") === "1") {
+          document.getElementById("trial-note").style.display = "block";
+          document.getElementById("trial-cta").style.display = "inline-block";
+          document.getElementById("receipt-note").style.display = "none";
+          document.querySelector("h1").textContent = "Free trial started";
+        }
+      </script>
     </div>
   </div>
 </main>
