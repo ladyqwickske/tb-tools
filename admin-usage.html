@@ -217,18 +217,26 @@
   function versionChip(v) {
     if (!v) return `<span class="chip no" title="This app version doesn't report its version yet">older</span>`;
     const old = latestVersion && v !== latestVersion;
-    return `<span class="chip ${old ? "old" : "approved"}" title="${old ? "Latest is " + esc(latestVersion) : "Latest version"}">v${esc(v)}</span>`;
+    return `<span class="chip ${old ? "old" : "approved"}" title="${old ? "Latest is " + esc(latestVersion) : "Latest version"}">${/^android/.test(v) ? "" : "v"}${esc(v)}</span>`;
   }
 
   // A computer counts as current if it's still registered (counts toward the
   // device limit) or checked in during the last 30 days.
-  const isActiveDevice = (d) => d.registered === true || d.last_seen >= Date.now() / 1000 - 30 * 86400;
+  // The app mints a new ID on every reinstall, so when several IDs share a computer
+  // name only the newest one is current (unless it's still registered).
+  function markCurrent(devices) {
+    const newest = new Map();
+    for (const d of devices) { const k = d.device_name || d.device_id; if (!newest.has(k) || d.last_seen > newest.get(k).last_seen) newest.set(k, d); }
+    for (const d of devices) d.superseded = newest.get(d.device_name || d.device_id) !== d;
+  }
+  const isActiveDevice = (d) => d.registered === true || (!d.superseded && d.last_seen >= Date.now() / 1000 - 30 * 86400);
   const REASONS = { no_subscription: "No subscription", subscription_expired: "Subscription expired", device_limit: "Device limit reached", invalid_token: "Invalid sign-in" };
   const reasonText = (r) => REASONS[r] || String(r || "unknown").replace(/_/g, " ");
 
   function renderUsageTiles() {
     const now = Date.now() / 1000;
     const ppl = usage.people;
+    ppl.forEach((p) => markCurrent(p.devices));
     const used = (days) => ppl.filter((p) => lastUse(p) >= now - days * 86400).length;
     const devs = ppl.filter((p) => p.last_used >= now - 30 * 86400).flatMap((p) => p.devices.filter((d) => d.last_seen >= now - 30 * 86400));
     const current = latestVersion ? devs.filter((d) => d.app_version === latestVersion).length : null;
@@ -309,7 +317,7 @@
         ${rows ? `<table class="days"><thead><tr><th>Day</th><th>First–last check-in</th><th>Open</th><th>Crypt runs</th><th>Computers</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty">Not used in the last ${r.period_days} days.</p>`}
         <div class="sect">Computers (${currentDevs.length} current${oldDevs.length ? `, ${oldDevs.length} older` : ""})</div>
         ${currentDevs.length ? devTable(currentDevs) : `<p class="empty">No computer in the last 30 days.</p>`}
-        ${oldDevs.length ? `<details><summary style="cursor:pointer;color:var(--ink-dim);font-size:0.8rem;margin-top:6px">Older computers (${oldDevs.length}): not seen in 30 days, mostly old installs</summary>${devTable(oldDevs)}</details>` : ""}
+        ${oldDevs.length ? `<details><summary style="cursor:pointer;color:var(--ink-dim);font-size:0.8rem;margin-top:6px">Older computers (${oldDevs.length}): not seen in 30 days, or replaced by a newer install of the same computer</summary>${devTable(oldDevs)}</details>` : ""}
         <p class="note">The app makes a new ID on every reinstall, so one PC can appear more than once. Old entries are kept in the log, just hidden here.</p>
         <div class="sect">Refused check-ins (last ${r.period_days} days${r.refused.length >= 200 ? ", newest 200" : ""})</div>
         ${r.refused.length ? `<table class="days"><thead><tr><th>When</th><th>Why</th><th>Computer</th><th>Device ID</th><th>Version</th></tr></thead><tbody>${r.refused.map((x) => `
