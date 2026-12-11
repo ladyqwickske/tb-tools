@@ -550,6 +550,7 @@
         '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
           (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
         tgFieldHtml(c, over, file) +
+        alignFieldHtml(c.name, c.align_group, "align_group" in over, over.align_group, file.align_group, c.align_group !== undefined, "clan") +
         viaHtml("clan", c.name, c.notify_via, over, file, c.notify_via !== undefined) +
       "</div>" +
       routesHtml(c, over, file) +
@@ -583,6 +584,12 @@
           ROUTE_OPTS.map(([v, l]) => '<option value="' + v + '"' + (v === value ? " selected" : "") + ">" + l + (v === dflt ? " (default)" : "") + "</option>").join("") + "</select>" +
           (has ? ((c[f] || dflt) === over[f] ? "" : WAIT) + resetBtn("clan", c.name, f) : "") + "</span>";
       }).join("") + "</div>";
+  }
+  // "Run together": clans / Stay Alive accounts with the same group name are always run in the same cycle
+  function alignFieldHtml(name, current, has, over, file, known, scope) {
+    const shown = has ? over : String(file || "");
+    return '<span class="field" title="' + attr(known ? "Give the clans and Stay Alive accounts that must always run together the same group name (e.g. A). When one of them is due, the others of the group are taken along, so the chesttracker starts once for all of them. Empty: runs on its own schedule." : "Update the chesttracker on the PC to set this here") + '">Run together <input type="text" data-align="' + attr(scope + "|" + name) + '" value="' + attr(shown) + '" placeholder="group name" style="width:110px"' + (known ? "" : " disabled") + ">" +
+      (has ? (String(current || "") === over ? "" : WAIT) + resetBtn(scope, name, "align_group") : "") + "</span>";
   }
   function tgFieldHtml(c, over, file) {
     const known = c.telegram_chat_id !== undefined, has = "telegram_chat_id" in over;
@@ -837,6 +844,7 @@
             (mHas ? ((v.emailTo || "") === over.email_to ? "" : WAIT) + resetBtn("vacation", v.name, "email_to") : "") + "</span>" +
           '<span class="field" title="' + attr(tKnown ? "This account's Telegram chat: @channelname or its number (several: separate with commas). Empty: the main chat." : "Update the chesttracker on the PC to set this here") + '">Telegram <input type="text" data-vac-tg="' + attr(v.name) + '" value="' + attr(tShown) + '" placeholder="' + attr(mainTg ? "main: " + mainTg : "main chat") + '" style="width:200px"' + (tKnown ? "" : " disabled") + ">" +
             (tHas ? ((v.telegramChatId || "") === over.telegram_chat_id ? "" : WAIT) + resetBtn("vacation", v.name, "telegram_chat_id") : "") + "</span>" +
+          alignFieldHtml(v.name, v.alignGroup, "align_group" in over, over.align_group, file.align_group, v.alignGroup !== undefined, "vacation") +
           viaHtml("vacation", v.name, v.notifyVia, over, file, v.notifyVia !== undefined) +
         "</div>" +
       "</div>";
@@ -1011,6 +1019,15 @@
       const label = (ROUTE_OPTS.find(o => o[0] === t.value) || [, t.value])[1];
       send({ set: { scope: "clan", name, field: f, value: t.value === (fileOf(name)[f] || dflt) ? null : t.value } },
         "Saved: " + name + " — " + label + ". The PC uses it from its next sync.");
+      return;
+    }
+    if (t.dataset.align) {
+      const [scope, name] = t.dataset.align.split("|");
+      const file = scope === "clan" ? fileOf(name)
+        : ((((data.status || {}).vacation) || []).find(x => x.name === name) || {}).file || {};
+      const value = t.value.trim().replace(/\s+/g, " "), was = String(file.align_group || "");
+      send({ set: { scope, name, field: "align_group", value: !value || value === was ? null : value } },
+        value ? "Saved: " + name + " runs together with the others in group \"" + value + "\", from the PC's next sync." : "Back to the PC's setting (orchestrator.json).");
       return;
     }
     if (t.dataset.via) {
