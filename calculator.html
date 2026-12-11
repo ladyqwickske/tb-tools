@@ -154,6 +154,7 @@
     font: inherit; letter-spacing: inherit; color: var(--gold-dim); text-transform: uppercase;
   }
   .section-title button:hover { color: var(--gold-bright); }
+  .section-title .group-btns { display: flex; gap: 14px; }
 
   /* result rows (same as lists.html) */
   .rows { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; }
@@ -867,7 +868,8 @@
       const kinds = catalog.troop_order.filter((k) => catalog.troops[k].group === group);
       if (!kinds.length) continue;
       html += `<div class="picker-group" data-picker-group="${esc(group)}"><div class="section-title" style="margin-top:12px"><span>${esc(GROUP_TITLES[group] || group)}</span>` +
-        `<button type="button" data-group="${esc(group)}">All</button></div>`;
+        `<span class="group-btns"><button type="button" data-group="${esc(group)}">All</button>` +
+        `<button type="button" data-none-group="${esc(group)}">None</button></span></div>`;
       for (const tier of TIER_ROWS) {
         const tierKinds = kinds.filter((k) => catalog.troops[k].tiers.includes(tier));
         if (!tierKinds.length) continue;
@@ -1736,6 +1738,15 @@
   $("list-formula-group").addEventListener("change", () => { refreshFormulaChoices(); schedulePreview(); });
   $("list-formula").addEventListener("change", () => { updateFormulaDesc(); maybeAutofillListName(); schedulePreview(); });
   $("picker").addEventListener("click", (e) => {
+    const none = e.target.closest("[data-none-group]");
+    if (none) {
+      // "None": no troop of this type selected.
+      document.querySelectorAll(`#picker .tier-row[data-row-group="${none.dataset.noneGroup}"] .tile`)
+        .forEach((tile) => selectedKeys.delete(tile.dataset.key));
+      setTiles();
+      schedulePreview();
+      return;
+    }
     const all = e.target.closest("[data-group]");
     if (all) {
       // "All": every troop of this type in the rows the chooser shows.
