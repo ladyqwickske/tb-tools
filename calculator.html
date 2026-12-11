@@ -594,15 +594,16 @@
     }
   }
 
-  // Moving to accounts (accounts.html) is offered to admins and testers
-  // (the Worker's ACCOUNTS_TESTERS) until it's open to everyone.
+  // Moving to accounts (accounts.html): open to everyone with TB-Tools 2.0.0
+  // (2026-12-12; the Worker's accounts_move is true for every signed-in user).
   async function offerAccounts() {
     try {
       const { body } = await api("/account/status", {});
       if (!body || !(body.is_admin || body.accounts_move)) return;
       showMessage($("accounts-offer"), `<strong>New: your calculator with game accounts.</strong> ` +
         `Records become registrations under your accounts, and one list can serve several of them. ` +
-        `<a href="accounts.html">Have a look</a> — nothing changes until you choose to move. (Testers only for now.)`);
+        `TB-Tools 2.0 needs this move before you can use the calculator in the app. ` +
+        `<a href="accounts.html">Have a look</a> — nothing changes until you choose to move, and you can go back for 30 days.`);
     } catch (err) { /* just no offer */ }
   }
 

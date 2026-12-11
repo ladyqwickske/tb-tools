@@ -270,10 +270,9 @@
   const GOOGLE_CLIENT_ID_WEB = "47674606892-0m90hd0cd01kijo69ssuqtn1j3igp32i.apps.googleusercontent.com";
   const WORKER_BASE_URL = "https://auto-crypt.ccc-hq.com";
   const ICON_BASE = "img/troops/";
-  // Moving to accounts is offered to admins and the testers in the Worker's
-  // ACCOUNTS_TESTERS (/account/status accounts_move, 2026-12-03) until it's
-  // open to everyone (ACCOUNTS_MODEL_SPEC.md §7).
-  const OPEN_TO_EVERYONE = false;
+  // Moving to accounts: open to everyone with TB-Tools 2.0.0 (2026-12-12);
+  // before, only to admins and testers (/account/status accounts_move).
+  const OPEN_TO_EVERYONE = true;
   const KEY_TAB = "tbtools.acc.tab";
   const KEY_ACCOUNT = "tbtools.acc.account";
   const NEW = "__new__";
@@ -615,7 +614,7 @@
     if (!wiz || (wiz.differences || []).length) return;
     const old = (wiz.devices || []).filter((d) => !d.uses_new_setup).length;
     if (!confirm((ADMIN_USER ? `Move ${ADMIN_USER}'s calculator to accounts? They should know: ` +
-                    "their apps need version 1.1.0." : "Move your calculator to accounts?") +
+                    "their apps need version 2.0.0." : "Move your calculator to accounts?") +
       (old ? `\n\n${old} of ${ADMIN_USER ? "their" : "your"} device(s) will show it read-only until their app is updated.` : "") +
       "\n\nThey can go back to the classic setup for 30 days.".replace("They", ADMIN_USER ? "They" : "You"))) return;
     $("wiz-move").disabled = true;
