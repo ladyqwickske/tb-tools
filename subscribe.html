@@ -569,6 +569,7 @@
       (trials.length
         ? `<p class="plan-group-label">Or try it first (one-time, no renewal)</p>` + renderPlanGroup(trials)
         : "");
+    container.querySelectorAll('input[name="plan"]').forEach((el) => el.addEventListener("change", updateCccButtons));
   }
 
   function getSelectedPlan() {
@@ -612,14 +613,15 @@
   // else     -> "I'm a cCc member" checkbox that turns this form into a
   //             free membership request (no checkout at all).
   let cccMode = false;   // true while the "request membership" checkbox is ticked
-  let cccTrialMode = false; // approved member with the free Auto-Crypt trial still available
+  let cccTrialMode = false; // approved member with the free trial still available
   let cccStatus = null;
   let cccDiscounts = null;  // approved member: which packages are 50% off
   let cccTrialDays = 7;
 
-  /** The free cCc trial is Auto-Crypt's only (the Worker's cccFreeTrial). */
+  /** The free cCc trial, on any package they buy (the Worker's cccFreeTrial;
+   *  2026-12-11 -- Auto-Crypt only before). Not on the one-time trial plans. */
   function cccTrialNow() {
-    return cccTrialMode && getSelectedTier() === "autocrypt";
+    return cccTrialMode && !(TRIALS_BY_TIER[getSelectedTier()] || []).some((p) => p.key === getSelectedPlan());
   }
 
   /** The buttons and the discount note for the package picked (cCc members). */
@@ -629,7 +631,7 @@
     const tier = getSelectedTier();
     note.style.display = cccDiscounts[tier] ? "block" : "none";
     note.textContent = cccTrialNow()
-      ? `First ${cccTrialDays} days free, then your 50% cCc discount applies to the plan you pick.`
+      ? `First ${cccTrialDays} days free (your one free trial), then your 50% cCc discount applies to the plan you pick.`
       : "Your 50% cCc discount is applied automatically at checkout.";
     if (!cccMode) {
       document.getElementById("continue-btn").textContent = cccTrialNow() ? "Start free trial" : "Continue to checkout";
@@ -672,17 +674,18 @@
       const offText = off.length ? ` ${off.length > 1 ? off.slice(0, -1).join(", ") + " and " + off[off.length - 1] : off[0]} ${off.length > 1 ? "are" : "is"} 50% off below.` : ``;
       box.innerHTML = `<strong>cCc member ✓</strong><br>The basic Battle Calculator, with reading from and writing to the game, is free for you — just sign in to TB-Tools with this Google account. Troop training comes with the paid Battle Calculator or All-In.` +
         (st.trial_available
-          ? `<br><br><strong>Auto-Crypt: ${trialDays} days free, then 50% off.</strong> No card needed to start. ` +
+          ? `<br><br><strong>${trialDays} days free, then 50% off</strong> — on the package you pick, All-In included. ` +
+            `<strong>You get one free trial in total</strong>, not one per package: pick All-In to try everything. No card needed to start. ` +
             `If you start today, your free trial ends on <strong>${trialEnd}</strong>. ` +
             `To keep going after that, add a payment method on <a href="devices.html">your account page</a> before then — ` +
-            `if you don't, Auto-Crypt simply stops at the end of the trial and nothing is charged.` + offText
+            `if you don't, it simply stops at the end of the trial and nothing is charged.` + offText
           : offText);
       cccTrialMode = !!st.trial_available;
       cccDiscounts = discounts;
       cccTrialDays = trialDays;
-      // The free Auto-Crypt trial first while it's there; else the package picked.
+      // All-In first (everything, training included); else Auto-Crypt.
       const picked = TIERS.find((t) => t.checked && offered.includes(t.key));
-      const chosen = st.trial_available || !picked ? "autocrypt" : picked.key;
+      const chosen = picked ? picked.key : (offered.includes("all_in") ? "all_in" : "autocrypt");
       TIERS.forEach((t) => { t.checked = t.key === chosen; });
       TIERS.splice(0, TIERS.length, ...TIERS.filter((t) => offered.includes(t.key)));
       renderTiers();
@@ -690,7 +693,7 @@
       updateCccButtons();
     } else if (st.ccc === "pending") {
       box.innerHTML = `<strong>cCc request pending</strong><br>You'll get free Battle Calculator access once it's approved. ` +
-        `After approval, come back to this page to claim your free ${st.ccc_free_trial_days || 7}-day Auto-Crypt trial — it doesn't start on its own. ` +
+        `After approval, come back to this page to claim your free ${st.ccc_free_trial_days || 7}-day trial (one in total, not one per package) — it doesn't start on its own. ` +
         `If you'd rather subscribe now, your 50% discount is added to your subscription when you're approved.`;
     } else {
       box.innerHTML = `
@@ -698,7 +701,7 @@
           <input type="checkbox" id="ccc-request" />
           <label for="ccc-request" class="consent-label"><strong>I'm a member of the cCc clan</strong></label>
         </div>
-        <p class="ccc-hint">cCc members get the basic Battle Calculator for free and 50% off Auto-Crypt, the paid Battle Calculator (with troop training) and All-In, after approval. Tick this to send a request — no payment needed. Once you're approved, come back here to claim your free 7-day Auto-Crypt trial; it doesn't start on its own.</p>`;
+        <p class="ccc-hint">cCc members get the basic Battle Calculator for free and 50% off Auto-Crypt, the paid Battle Calculator (with troop training) and All-In, after approval. Tick this to send a request — no payment needed. Once you're approved, come back here to claim your free 7-day trial: one in total, not one per package (All-In tries everything); it doesn't start on its own.</p>`;
       const cb = document.getElementById("ccc-request");
       cb.addEventListener("change", () => setCccMode(cb.checked));
       if (location.hash === "#ccc") { cb.checked = true; setCccMode(true); }
@@ -746,7 +749,7 @@
       done.innerHTML = body.ccc === "approved"
         ? `You're already an approved cCc member. <a href="devices.html">Go to your account →</a>`
         : `<strong>Request sent!</strong><br>Once it's approved you can sign in to TB-Tools with this Google account and use the Battle Calculator. ` +
-          `<br><br><strong>Your free 7-day Auto-Crypt trial is claimed separately:</strong> after approval, come back to this page, sign in and press <em>Start free trial</em>. ` +
+          `<br><br><strong>Your free 7-day trial (one in total, not one per package — All-In tries everything) is claimed separately:</strong> after approval, come back to this page, sign in and press <em>Start free trial</em>. ` +
           `<br><br>Check your status any time on <a href="devices.html">your account page</a>.`;
       done.style.display = "block";
       btn.style.display = "none";
