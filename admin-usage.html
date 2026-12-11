@@ -280,6 +280,9 @@
       const byDay = new Map(r.days.map((d) => [d.day, d]));
       const owner = usage.people.find((p) => p.email === email);
       const devicesOf = owner ? owner.devices : [];
+      const currentDevs = devicesOf.filter(isActiveDevice), oldDevs = devicesOf.filter((d) => !isActiveDevice(d));
+      const devTable = (list) => `<table class="days"><thead><tr><th>Name</th><th>Device ID</th><th>First seen</th><th>Last seen</th><th>Check-ins</th><th>Version</th><th>Status</th></tr></thead><tbody>${list.map((d) => `
+          <tr><td>${esc(d.device_name || "unnamed computer")}</td><td class="mono" title="${esc(d.device_id)}">${esc(String(d.device_id || "").slice(0, 8))}…</td><td class="date">${esc(when(d.first_seen))}</td><td class="date">${esc(when(d.last_seen))}</td><td class="num">${d.checkins || "—"}</td><td>${d.app_version ? "v" + esc(d.app_version) : "—"}</td><td>${d.registered === null ? `<span class="chip no" title="Grandfathered account: no device limit, so computers aren't registered">no limit</span>` : d.registered ? `<span class="chip reg">registered</span>` : `<span class="chip gone">not registered</span>`}</td></tr>`).join("")}</tbody></table>`;
       r.refused = r.refused || []; // older Worker without the refused list
       const cells = [];
       const today = new Date();
@@ -304,10 +307,10 @@
         <div class="legend"><span>Last ${r.period_days} days, oldest first:</span><span><i style="background:var(--panel-line)"></i>not used</span><span><i style="background:#3d5a40"></i>opened</span><span><i style="background:#6fa373"></i>open 4 h or more</span><span><i style="box-shadow:inset 0 0 0 2px var(--gold)"></i>ran Auto-Crypt</span></div>
         <div class="strip">${cells.join("")}</div>
         ${rows ? `<table class="days"><thead><tr><th>Day</th><th>First–last check-in</th><th>Open</th><th>Crypt runs</th><th>Computers</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty">Not used in the last ${r.period_days} days.</p>`}
-        <div class="sect">Computers (${devicesOf.length})</div>
-        ${devicesOf.length ? `<table class="days"><thead><tr><th>Name</th><th>Device ID</th><th>First seen</th><th>Last seen</th><th>Check-ins</th><th>Version</th><th>Status</th></tr></thead><tbody>${devicesOf.map((d) => `
-          <tr><td>${esc(d.device_name || "unnamed computer")}</td><td class="mono" title="${esc(d.device_id)}">${esc(String(d.device_id || "").slice(0, 8))}…</td><td class="date">${esc(when(d.first_seen))}</td><td class="date">${esc(when(d.last_seen))}</td><td class="num">${d.checkins || "—"}</td><td>${d.app_version ? "v" + esc(d.app_version) : "—"}</td><td>${d.registered === null ? `<span class="chip no" title="Grandfathered account: no device limit, so computers aren't registered">no limit</span>` : d.registered ? `<span class="chip reg">registered</span>` : `<span class="chip gone">not registered</span>`}</td></tr>`).join("")}</tbody></table>
-        <p class="note">Registered = in the device list (counts toward the limit). The app makes a new ID on every reinstall, so one PC can appear more than once.</p>` : `<p class="empty">No computer on record.</p>`}
+        <div class="sect">Computers (${currentDevs.length} current${oldDevs.length ? `, ${oldDevs.length} older` : ""})</div>
+        ${currentDevs.length ? devTable(currentDevs) : `<p class="empty">No computer in the last 30 days.</p>`}
+        ${oldDevs.length ? `<details><summary style="cursor:pointer;color:var(--ink-dim);font-size:0.8rem;margin-top:6px">Older computers (${oldDevs.length}): not seen in 30 days, mostly old installs</summary>${devTable(oldDevs)}</details>` : ""}
+        <p class="note">The app makes a new ID on every reinstall, so one PC can appear more than once. Old entries are kept in the log, just hidden here.</p>
         <div class="sect">Refused check-ins (last ${r.period_days} days${r.refused.length >= 200 ? ", newest 200" : ""})</div>
         ${r.refused.length ? `<table class="days"><thead><tr><th>When</th><th>Why</th><th>Computer</th><th>Device ID</th><th>Version</th></tr></thead><tbody>${r.refused.map((x) => `
           <tr><td class="date">${esc(when(x.occurred_at))}</td><td><span class="chip refused">${esc(reasonText(x.reason))}</span></td><td>${esc(x.device_name || "—")}</td><td class="mono" title="${esc(x.device_id || "")}">${x.device_id ? esc(String(x.device_id).slice(0, 8)) + "…" : "—"}</td><td>${x.app_version ? "v" + esc(x.app_version) : "—"}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">None in the last ${r.period_days} days.</p>`}
