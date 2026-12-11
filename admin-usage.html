@@ -222,7 +222,7 @@
 
   // A computer counts as current if it's still registered (counts toward the
   // device limit) or checked in during the last 30 days.
-  const isActiveDevice = (d) => d.registered || d.last_seen >= Date.now() / 1000 - 30 * 86400;
+  const isActiveDevice = (d) => d.registered === true || d.last_seen >= Date.now() / 1000 - 30 * 86400;
   const REASONS = { no_subscription: "No subscription", subscription_expired: "Subscription expired", device_limit: "Device limit reached", invalid_token: "Invalid sign-in" };
   const reasonText = (r) => REASONS[r] || String(r || "unknown").replace(/_/g, " ");
 
@@ -256,7 +256,7 @@
     $("usage-rows").innerHTML = shown.length ? shown.map((p) => {
       const shownDevs = p.devices.filter(isActiveDevice);
       const hiddenDevs = p.devices.length - shownDevs.length;
-      const devs = (shownDevs.length ? shownDevs.map((d) => `<div class="dev" title="Last seen ${esc(when(d.last_seen))}">${esc(d.device_name || "unnamed computer")} ${versionChip(d.app_version)}${d.registered ? "" : ` <span class="chip gone" title="Not in the device list any more (removed, or an old install)">not registered</span>`}</div>`).join("") : `<span class="note">no computer in the last 30 days</span>`)
+      const devs = (shownDevs.length ? shownDevs.map((d) => `<div class="dev" title="Last seen ${esc(when(d.last_seen))}">${esc(d.device_name || "unnamed computer")} ${versionChip(d.app_version)}${d.registered === false ? ` <span class="chip gone" title="Not in the device list any more (removed, or an old install)">not registered</span>` : ""}</div>`).join("") : `<span class="note">no computer in the last 30 days</span>`)
         + (hiddenDevs ? `<div class="note">+ ${hiddenDevs} older computer${hiddenDevs === 1 ? "" : "s"} (open the player)</div>` : "");
       const denied = p.denied_30 ? `<div class="note">${p.denied_30} refused check-in${p.denied_30 === 1 ? "" : "s"} in 30 days, last ${esc(when(p.last_denied_at))} (${esc(String(p.last_denied_reason || "").replace(/_/g, " "))})</div>` : "";
       const open = openPerson === p.email;
@@ -306,7 +306,7 @@
         ${rows ? `<table class="days"><thead><tr><th>Day</th><th>First–last check-in</th><th>Open</th><th>Crypt runs</th><th>Computers</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty">Not used in the last ${r.period_days} days.</p>`}
         <div class="sect">Computers (${devicesOf.length})</div>
         ${devicesOf.length ? `<table class="days"><thead><tr><th>Name</th><th>Device ID</th><th>First seen</th><th>Last seen</th><th>Check-ins</th><th>Version</th><th>Status</th></tr></thead><tbody>${devicesOf.map((d) => `
-          <tr><td>${esc(d.device_name || "unnamed computer")}</td><td class="mono" title="${esc(d.device_id)}">${esc(String(d.device_id || "").slice(0, 8))}…</td><td class="date">${esc(when(d.first_seen))}</td><td class="date">${esc(when(d.last_seen))}</td><td class="num">${d.checkins || "—"}</td><td>${d.app_version ? "v" + esc(d.app_version) : "—"}</td><td>${d.registered ? `<span class="chip reg">registered</span>` : `<span class="chip gone">not registered</span>`}</td></tr>`).join("")}</tbody></table>
+          <tr><td>${esc(d.device_name || "unnamed computer")}</td><td class="mono" title="${esc(d.device_id)}">${esc(String(d.device_id || "").slice(0, 8))}…</td><td class="date">${esc(when(d.first_seen))}</td><td class="date">${esc(when(d.last_seen))}</td><td class="num">${d.checkins || "—"}</td><td>${d.app_version ? "v" + esc(d.app_version) : "—"}</td><td>${d.registered === null ? `<span class="chip no" title="Grandfathered account: no device limit, so computers aren't registered">no limit</span>` : d.registered ? `<span class="chip reg">registered</span>` : `<span class="chip gone">not registered</span>`}</td></tr>`).join("")}</tbody></table>
         <p class="note">Registered = in the device list (counts toward the limit). The app makes a new ID on every reinstall, so one PC can appear more than once.</p>` : `<p class="empty">No computer on record.</p>`}
         <div class="sect">Refused check-ins (last ${r.period_days} days${r.refused.length >= 200 ? ", newest 200" : ""})</div>
         ${r.refused.length ? `<table class="days"><thead><tr><th>When</th><th>Why</th><th>Computer</th><th>Device ID</th><th>Version</th></tr></thead><tbody>${r.refused.map((x) => `
