@@ -372,7 +372,7 @@
   <article class="step-card" id="requirements">
     <div class="step-head"><h2>What you'll need</h2></div>
     <ul class="req-list">
-      <li>Windows 10 or Windows 11.</li>
+      <li>Windows 10 or Windows 11 (on a Mac? see <a href="#mac">TB-Tools for Mac</a>).</li>
       <li>Google Chrome installed.</li>
       <li>Total Battle set to <strong>English</strong> — Auto-Crypter recognises the English game screens only.</li>
       <li>In Chrome mode: any screen resolution and any Windows scaling. In Desktop mode: one of the supported resolutions (see step 4).</li>
@@ -389,7 +389,7 @@
     <p>Grab the latest version below. It comes as a single .zip file and contains <strong>both</strong> Auto-Crypter and the Battle Calculator — there's nothing separate to download for either tool. Which tools you can use depends on your subscription or trial.</p>
     <div class="download-row">
       <a class="cta primary" id="download-btn"
-         href="https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-1.0.9/TB-Tools-1.0.9.zip">Download TB-Tools v1.0.9</a>
+         href="https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.0/TB-Tools-2.0.0.zip">Download TB-Tools v2.0.0</a>
     </div>
   </article>
 
@@ -502,6 +502,26 @@
     </ul>
   </article>
 
+  <article class="step-card" id="mac">
+    <div class="step-head"><h2>TB-Tools for Mac</h2></div>
+    <p>TB-Tools also runs on a Mac. It isn't registered with Apple yet, so the first time you open it your Mac says it "could not verify" the app. That's expected: you approve it once, and again after each new version.</p>
+    <ol>
+      <li><strong>Pick the right download.</strong> Apple menu → <em>About This Mac</em>: “Chip: Apple M1/M2/M3/M4…” → <a class="js-mac-download" href="https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.0/TB-Tools-mac-2.0.0-arm64.zip">the <code>-arm64.zip</code></a>; “Processor: … Intel …” → <a class="js-mac-intel-download" href="https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.0/TB-Tools-mac-2.0.0-x86_64.zip">the <code>-x86_64.zip</code></a>. You also need Google Chrome in your Applications folder.</li>
+      <li><strong>Unzip and move it.</strong> Double-click the .zip (Safari may already have unzipped it) and drag <code>TB-Tools.app</code> into Applications.</li>
+      <li><strong>Open it the first time.</strong>
+        <ul>
+          <li><em>macOS 15 (Sequoia) and newer:</em> double-click TB-Tools and click <strong>Done</strong> (not “Move to Bin”). Open Apple menu → <em>System Settings</em> → <em>Privacy &amp; Security</em>, scroll to <em>Security</em> and click <strong>Open Anyway</strong> next to “TB-Tools was blocked”, then confirm. Double-click TB-Tools again and click <strong>Open Anyway</strong> once more.</li>
+          <li><em>macOS 14 (Sonoma) and older:</em> Control-click (or right-click) TB-Tools in Applications, choose <strong>Open</strong>, then click <strong>Open</strong> in the message.</li>
+          <li><em>“is damaged and can't be opened”?</em> Open Terminal (Applications → Utilities), paste this line, press Return, and open TB-Tools again:<br><code>xattr -dr com.apple.quarantine /Applications/TB-Tools.app</code></li>
+        </ul>
+      </li>
+      <li><strong>First start.</strong> Sign in with Google in your browser, as on Windows. If your Mac asks whether TB-Tools may use your keychain, click <strong>Always Allow</strong> so you stay signed in (it may ask once more after an update). Then click <em>Open game in Chrome</em> and sign in to Total Battle in that window once.</li>
+    </ol>
+    <div class="note-box">
+      <strong>Differences from Windows:</strong> Auto-Crypter always runs in Chrome mode on a Mac (there's no Desktop mode), and there's no <code>Ctrl+Q</code>: use the STOP button. The Battle Calculator works as normal, Write to Battle Screen included. Troop training hasn't been tested on a Mac yet. Updating? Drag the new <code>TB-Tools.app</code> over the old one: your settings are kept.
+    </div>
+  </article>
+
   <article class="step-card help-card" id="help">
     <h2 style="font-family: var(--display); color: var(--gold-bright); margin: 0 0 8px;">Need a hand?</h2>
     <p>Stuck on a step, or need Desktop mode at a resolution that isn't listed above? Email <a href="mailto:support@ccc-hq.com">support@ccc-hq.com</a> and we'll help you sort it out.</p>
@@ -547,6 +567,13 @@
         const btn = document.getElementById("download-btn");
         btn.textContent = `Download TB-Tools v${info.version}`;
         btn.href = info.download_url;
+        const mac = info.mac || {};
+        document.querySelectorAll(".js-mac-download").forEach((a) => {
+          if (mac.download_url) a.href = mac.download_url;
+        });
+        document.querySelectorAll(".js-mac-intel-download").forEach((a) => {
+          if (mac.download_url_intel) a.href = mac.download_url_intel;
+        });
       })
       .catch(() => {
         /* keep the fallback link above as-is */
