@@ -10,11 +10,14 @@
 #     yourself when you want it out.
 #
 # How to use: Actions -> "Build Android app" -> Run workflow.
-#   test    -> debug-signed APK in the draft release "android-test-build"
-#              (replaced by every test build).
-#   release -> APK signed with the release key in the draft release
-#              "tb-tools-android-<versionName>" (needs the secrets
-#              TB_RELEASE_KEYSTORE_B64 and TB_RELEASE_PASSWORD).
+#   test    -> APK in the draft release "android-test-build" (replaced by
+#              every test build).
+#   release -> APK in the draft release "tb-tools-android-<versionName>".
+#   Both are signed with the release key (secrets TB_RELEASE_KEYSTORE_B64
+#   and TB_RELEASE_PASSWORD), so a test build installs over the app users
+#   have, and over the next one (2026-12-13; before, test builds had the
+#   public test key and the phone refused them as a "package conflict").
+#   Without the secrets a test build falls back to the test key.
 # Then: test the APK, edit the release notes, Publish, update version.json.
 
 name: Build Android app
@@ -27,7 +30,7 @@ on:
         required: true
         default: main
       kind:
-        description: "test = debug key, release = release key"
+        description: "test = draft android-test-build, release = draft tb-tools-android-<version> (both with the release key)"
         type: choice
         options: [test, release]
         default: test
@@ -62,8 +65,14 @@ jobs:
           RELEASE_PASSWORD: ${{ secrets.TB_RELEASE_PASSWORD }}
         run: |
           [ -n "$READ_TOKEN" ] || { echo "::error::Add the secret CHESTTRACKER_READ_TOKEN (fine-grained token, Contents: read-only on tb-chesttracker)."; exit 1; }
-          if [ "$KIND" = release ] && { [ -z "$KEYSTORE_B64" ] || [ -z "$RELEASE_PASSWORD" ]; }; then
-            echo "::error::A release build needs the secrets TB_RELEASE_KEYSTORE_B64 and TB_RELEASE_PASSWORD."; exit 1
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$RELEASE_PASSWORD" ]; then
+            if [ "$KIND" = release ]; then
+              echo "::error::A release build needs the secrets TB_RELEASE_KEYSTORE_B64 and TB_RELEASE_PASSWORD."; exit 1
+            fi
+            echo "::warning::No release key: this test build gets the TEST key and won't install over the real app."
+            echo "SIGN=test" >> "$GITHUB_ENV"
+          else
+            echo "SIGN=release" >> "$GITHUB_ENV"
           fi
 
       # This repository: only the helper script.
@@ -108,7 +117,7 @@ jobs:
           KEYSTORE_B64: ${{ secrets.TB_RELEASE_KEYSTORE_B64 }}
           TB_RELEASE_PASSWORD: ${{ secrets.TB_RELEASE_PASSWORD }}
         run: |
-          if [ "$KIND" = release ]; then
+          if [ "$SIGN" = release ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             export TB_RELEASE_KEYSTORE="$RUNNER_TEMP/release.keystore"
             rc=0
@@ -143,7 +152,11 @@ jobs:
             tag="android-test-build"
             file="TB-Tools-test-$version-$short.apk"
             title="Android test build ($version, $short)"
-            notes="Draft made by the Android build, signed with the TEST key: not for handing out. Replaced by the next test build."
+            if [ "$SIGN" = release ]; then
+              notes="Draft test build (release key): installs over the app. Replaced by the next test build."
+            else
+              notes="Draft made by the Android build, signed with the TEST key: not for handing out. Replaced by the next test build."
+            fi
             # Replace the previous test build -- drafts only.
             echo "$releases" | jq -r --arg t "$tag" '.[] | select(.tag_name == $t and .draft) | .id' | while read -r id; do
               gh api -X DELETE "repos/$GH_REPO/releases/$id"
