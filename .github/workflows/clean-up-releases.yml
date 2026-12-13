@@ -1,0 +1,109 @@
+# Deletes old releases (and their tags) and old draft builds, to keep the
+# Releases page and the repository's storage tidy (2026-12-13).
+#
+# How to use: GitHub -> this repo -> Actions -> "Clean up old releases" ->
+# "Run workflow". The first run is a DRY RUN: it only lists what it would
+# delete (see the run's summary). Untick "Dry run" to really delete.
+#
+# Always kept:
+#   * every release the website links to (version.json and the .html pages);
+#   * the newest "Keep" published releases of each kind: PC/Mac
+#     (tb-tools-X, older auto-crypter* / mac_test*) and Android
+#     (tb-tools-android-X, older android-X);
+#   * drafts younger than "Drafts older than (days)".
+# A deleted release's tag is deleted too. Nothing else is touched.
+
+name: Clean up old releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: "Keep this many published releases of each kind (PC/Mac, Android)"
+        type: number
+        default: 3
+      draft_days:
+        description: "Delete drafts older than (days)"
+        type: number
+        default: 14
+      dry_run:
+        description: "Dry run: only list what would be deleted"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # delete releases and tags
+
+concurrency:
+  group: clean-up-releases
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clean up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KEEP: ${{ inputs.keep }}
+          DRAFT_DAYS: ${{ inputs.draft_days }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          # The releases the website links to: never deleted.
+          linked=$(grep -rhoE 'releases/download/[^/"]+/' --include='*.html' --include='version.json' . \
+                     | sed -E 's#releases/download/([^/]+)/#\1#' | sort -u)
+          echo "Linked from the website: $(echo $linked)"
+
+          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate | jq -s 'add // []')
+          cutoff=$(date -u -d "-${DRAFT_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+
+          # One line per release to delete: id, tag, why.
+          todo=$(echo "$releases" | jq -r --argjson keep "$KEEP" --arg cutoff "$cutoff" \
+                   --arg linked "$linked" '
+            ($linked | split("\n") | map(select(length > 0))) as $protected
+            | def kind: if (.tag_name | test("^(tb-tools-android-|android-)[0-9]")) then "android"
+                        elif (.tag_name | test("^(tb-tools-[0-9]|auto-crypter|mac_test)")) then "pc"
+                        else "other" end;
+            [ .[] | . + {kind: kind} ] as $all
+            | ( [ $all[] | select(.draft) | select(.created_at < $cutoff)
+                  | select(.tag_name as $t | $protected | index($t) | not)
+                  | {id, tag_name, why: "draft from \(.created_at[0:10])"} ] )
+            + ( [ $all | map(select((.draft | not) and .kind != "other"))
+                  | group_by(.kind)[]
+                  | sort_by(.created_at) | reverse | .[$keep:][]
+                  | select(.tag_name as $t | $protected | index($t) | not)
+                  | {id, tag_name, why: "\(.kind) release from \(.created_at[0:10])"} ] )
+            | .[] | "\(.id)\t\(.tag_name)\t\(.why)"')
+
+          {
+            echo "### Clean up old releases"
+            if [ "$DRY_RUN" = true ]; then echo "**Dry run** -- nothing deleted. Untick *Dry run* to delete these:"; fi
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$todo" ]; then
+            echo "Nothing to delete." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          count=0
+          while IFS=$'\t' read -r id tag why; do
+            count=$((count + 1))
+            echo "- \`$tag\` ($why)" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$DRY_RUN" = true ]; then
+              echo "would delete $tag ($why)"
+              continue
+            fi
+            echo "deleting $tag ($why)"
+            gh api -X DELETE "repos/$GH_REPO/releases/$id"
+            # Drafts usually have no tag yet; a missing tag is fine.
+            gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$tag" >/dev/null 2>&1 || true
+          done <<< "$todo"
+          if [ "$DRY_RUN" = true ]; then
+            echo "::notice::Dry run: $count release(s) would be deleted -- see the summary."
+          else
+            echo "::notice::Deleted $count release(s)."
+          fi
