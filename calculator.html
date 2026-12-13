@@ -444,6 +444,9 @@
             <input type="text" inputmode="numeric" class="num" id="rs-leadership" autocomplete="off" placeholder="e.g. 200000" />
           </label>
         </div>
+        <label class="field"><span>Extra troops at the highest level (%)</span>
+          <input type="text" inputmode="numeric" class="num" id="rs-top-extra" autocomplete="off" placeholder="10" />
+        </label>
       </div>
       <div class="rs-include">
         <div class="section-title"><span>Troops to include</span></div>
@@ -1550,6 +1553,9 @@
   const RS_LEAD_KEY = "tbtools.calc.rs.leadership";
   const RS_RECORD_KEY = "tbtools.calc.rs.record";
   const RS_MODE_KEY = "tbtools.calc.rs.mode";
+  // Extra troops at the highest level, % (2026-12-13): on top of the counts, the other levels stay the same.
+  const RS_TOP_EXTRA_KEY = "tbtools.calc.rs.topExtra";
+  const rsTopExtra = () => Math.min(Math.max(parseInt($("rs-top-extra").value, 10) || 0, 0), 100);
   // Two formulas (2026-12-08): "Highest level killed first" (the default,
   // reverse-stack.js) and the fixed x1.6 step above.
   const RS_HINTS = {
@@ -1599,11 +1605,11 @@
     }).join("");
   }
 
-  function reverseStackRows(topLevel, leadership) {
+  function reverseStackRows(topLevel, leadership, topExtra) {
     const topMelee = leadership / RS_DIVISORS[topLevel];
     const rows = [];
     for (let level = topLevel; level >= 1; level--) {
-      const melee = topMelee * Math.pow(1.6, topLevel - level);
+      const melee = topMelee * Math.pow(1.6, topLevel - level) * (level === topLevel ? 1 + (topExtra || 0) / 100 : 1);
       rows.push({
         level, melee, ranged: melee, mounted: melee * 0.5, engineering: melee * 0.1,
         flying: level >= 5 ? melee * 0.05 : null,
@@ -1635,6 +1641,7 @@
     renderReverseInclude(level);
     const sel = rsSelection();
     const mode = $("rs-mode").value;
+    const topExtra = rsTopExtra();
     [$("rs-intro").textContent, $("rs-hint").textContent] = RS_HINTS[mode];
     if (!(leadership > 0)) {
       out.innerHTML = `<div class="msg">Enter your Leadership (or pick a record) to see the troop counts.</div>`;
@@ -1644,9 +1651,9 @@
       const rec = data && data.records ? data.records[$("rs-record").value] : null;
       const [bonuses, epic] = ReverseChain.recordBonuses(rec);
       const list = ReverseChain.stacks(level, sel, bonuses, epic);
-      const used = ReverseChain.solve(list, leadership);
+      const used = ReverseChain.solve(list, leadership, topExtra);
       out.innerHTML = ReverseChain.tableHtml(list, level, used, leadership) + `<div class="rs-notes">` +
-        `<p><strong>Included:</strong> ${esc(rsSelectionText(sel, level) || "nothing")}</p>` +
+        `<p><strong>Included:</strong> ${esc(rsSelectionText(sel, level) || "nothing")}</p>` + (topExtra ? `<p><strong>Highest level:</strong> ${topExtra}% extra troops; the other levels stay the same.</p>` : "") +
         (rec ? "" : `<p><strong>No record picked:</strong> troop bonuses count as 0. Pick a record for counts that match your own bonuses.</p>`) +
         `<p><strong>Order:</strong> the stacks go from the top level down; within a level Specialists, Guardsmen, flying, then Engineer corps.</p></div>`;
       return;
@@ -1656,7 +1663,7 @@
     html += `<div class="rs-scroll"><table class="rs"><thead><tr>
       <th>Level</th><th>Engineering</th><th>Flying</th><th>Mounted</th><th>Melee</th><th>Ranged</th>
       </tr></thead><tbody>`;
-    for (const r of reverseStackRows(level, leadership)) {
+    for (const r of reverseStackRows(level, leadership, topExtra)) {
       // Greyed out: a count nobody brings -- Engineering when its level isn't
       // chosen for the Engineer corps, the rest when it's chosen for neither
       // Guardsmen nor Specialists.
@@ -1673,7 +1680,8 @@
       html += `<p><strong>Specialist Flying (G5–G7):</strong> bring the same number of Specialist Flying troops as your Melee/Ranged count at that level.</p>`;
     }
     html += `<p><strong>Specialists:</strong> bring the same number of Specialist troops as Guardsmen at each level.</p>`;
-    html += `<p><strong>Included:</strong> ${esc(rsSelectionText(sel, level) || "nothing")}</p></div>`;
+    html += `<p><strong>Included:</strong> ${esc(rsSelectionText(sel, level) || "nothing")}</p>` +
+      (topExtra ? `<p><strong>Highest level:</strong> ${topExtra}% extra troops; the other levels stay the same.</p>` : "") + `</div>`;
     out.innerHTML = html;
   }
 
@@ -1682,6 +1690,8 @@
   $("rs-leadership").value = recall(RS_LEAD_KEY) || "";
   $("rs-mode").value = RS_HINTS[recall(RS_MODE_KEY)] ? recall(RS_MODE_KEY) : "highest_first";
   $("rs-mode").addEventListener("change", () => { store(RS_MODE_KEY, $("rs-mode").value); renderReverse(); });
+  $("rs-top-extra").value = recall(RS_TOP_EXTRA_KEY) == null ? "10" : recall(RS_TOP_EXTRA_KEY);
+  $("rs-top-extra").addEventListener("input", () => { store(RS_TOP_EXTRA_KEY, $("rs-top-extra").value); renderReverse(); });
   $("rs-level").addEventListener("change", () => { store(RS_LEVEL_KEY, $("rs-level").value); renderReverse(); });
   $("rs-leadership").addEventListener("input", () => {
     $("rs-record").value = "";

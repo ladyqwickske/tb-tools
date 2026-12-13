@@ -727,15 +727,18 @@ function renderReverse() {
     Array.from({ length: level }, (_, i) => i + 1).map((l) =>
       `<button type="button" class="rs-lvl" data-kind="${kind}" data-level="${l}" aria-pressed="${sel[kind].has(l)}">${kind}${l}</button>`).join("") + `</div>`).join("");
   const mode = $("rs-mode").value;
+  // Extra troops at the highest level, % (2026-12-13): on top, the other levels stay the same.
+  const topExtra = Math.min(Math.max(parseInt($("rs-top-extra").value, 10) || 0, 0), 100);
+  const extraNote = (topExtra ? `<p><strong>Highest level:</strong> ${topExtra}% extra troops; the other levels stay the same.</p>` : "");
   [$("rs-intro").textContent, $("rs-hint").textContent] = RS_HINTS[mode];
   if (!(leadership > 0)) { $("rs-results").innerHTML = `<div class="msg">Enter your Leadership (or pick a registration) to see the troop counts.</div>`; return; }
   if (mode === "highest_first") {
     const reg = data && data.registrations ? data.registrations[$("rs-reg").value] : null;
     const [bonuses, epic] = ReverseChain.recordBonuses(reg);
     const list = ReverseChain.stacks(level, sel, bonuses, epic);
-    const used = ReverseChain.solve(list, leadership);
-    $("rs-results").innerHTML = ReverseChain.tableHtml(list, level, used, leadership) +
-      (reg ? "" : `<div class="rs-notes"><p><strong>No registration picked:</strong> troop bonuses count as 0. Pick a registration for counts that match your own bonuses.</p></div>`);
+    const used = ReverseChain.solve(list, leadership, topExtra);
+    $("rs-results").innerHTML = ReverseChain.tableHtml(list, level, used, leadership) + `<div class="rs-notes">` + extraNote +
+      (reg ? "" : `<p><strong>No registration picked:</strong> troop bonuses count as 0. Pick a registration for counts that match your own bonuses.</p>`) + `</div>`;
     return;
   }
   const whole = (n) => Math.round(n).toLocaleString();
@@ -743,14 +746,14 @@ function renderReverse() {
   let html = `<div class="section-title"><span>Troop breakdown</span><span>G${level} · ${whole(leadership)} Leadership</span></div>` +
     `<div class="rs-scroll"><table class="rs"><thead><tr><th>Level</th><th>Engineering</th><th>Flying</th><th>Mounted</th><th>Melee</th><th>Ranged</th></tr></thead><tbody>`;
   for (let l = level; l >= 1; l--) {
-    const melee = topMelee * Math.pow(1.6, level - l);
+    const melee = topMelee * Math.pow(1.6, level - l) * (l === level ? 1 + topExtra / 100 : 1);
     const offE = sel.E.has(l) ? "" : ' class="off"';
     const offT = sel.G.has(l) || sel.S.has(l) ? "" : ' class="off"';
     html += `<tr${l === level ? ' class="top"' : ""}><td>G${l}${l === level ? " ★" : ""}</td><td${offE}>${whole(melee * 0.1)}</td>` +
       `<td${l >= 5 ? offT : ' class="na"'}>${l >= 5 ? whole(melee * 0.05) : "—"}</td><td${offT}>${whole(melee * 0.5)}</td>` +
       `<td${offT}>${whole(melee)}</td><td${offT}>${whole(melee)}</td></tr>`;
   }
-  $("rs-results").innerHTML = html + `</tbody></table></div>`;
+  $("rs-results").innerHTML = html + `</tbody></table></div>` + (extraNote ? `<div class="rs-notes">${extraNote}</div>` : "");
 }
 
 // ── events ───────────────────────────────────────────────────────
@@ -815,6 +818,8 @@ $("rs-level").value = RS_DIVISORS[recall("tbtools.calc.rs.level")] ? recall("tbt
 $("rs-level").addEventListener("change", () => { store("tbtools.calc.rs.level", $("rs-level").value); renderReverse(); });
 $("rs-mode").value = RS_HINTS[recall("tbtools.calc.rs.mode")] ? recall("tbtools.calc.rs.mode") : "highest_first";
 $("rs-mode").addEventListener("change", () => { store("tbtools.calc.rs.mode", $("rs-mode").value); renderReverse(); });
+$("rs-top-extra").value = recall("tbtools.calc.rs.topExtra") == null ? "10" : recall("tbtools.calc.rs.topExtra");
+$("rs-top-extra").addEventListener("input", () => { store("tbtools.calc.rs.topExtra", $("rs-top-extra").value); renderReverse(); });
 $("rs-leadership").addEventListener("input", () => { $("rs-reg").value = ""; renderReverse(); });
 $("rs-reg").addEventListener("change", () => {
   const reg = data.registrations[$("rs-reg").value];
