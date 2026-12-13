@@ -1,0 +1,145 @@
+# Builds the Mac version of TB-Tools (Chrome mode) on GitHub's free Mac machines.
+#
+# THIS REPOSITORY IS PUBLIC, the app's code is not: it lives in
+# ladyqwickske/tb-chesttracker and is checked out here with a read-only token
+# (secret CHESTTRACKER_READ_TOKEN). So:
+#   * Manual only. Nothing runs on a push or a pull request.
+#   * The build output is withheld from the log (.github/scripts/quiet-run.sh).
+#   * No Actions artifacts (they would be public downloads). The zip is added
+#     to the release of this repository that the setup data came from, which
+#     should still be a DRAFT. A release that is already published is refused
+#     unless you tick "allow published".
+#
+# The setup data (Chrome-mode recordings, calibration, ...) is taken from the
+# Windows zip on the release tb-tools-<version> in THIS repository (draft or
+# published), so the Mac build ships the same setup data as that release.
+#
+# How to use: Actions -> "Build Mac version" -> Run workflow.
+
+name: Build Mac version
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit of ladyqwickske/tb-chesttracker to build"
+        required: true
+        default: main
+      release_tag:
+        description: "Release holding the Windows zip, e.g. 2.0.0 or tb-tools-2.0.0 (empty = newest, drafts included)"
+        required: false
+        default: ""
+      intel:
+        description: "Also build the Intel-Mac version"
+        type: boolean
+        default: false
+      allow_published:
+        description: "Allow adding the zip to a release that is already published (becomes public at once)"
+        type: boolean
+        default: false
+      show_error_details:
+        description: "If the build fails, print the error messages (never code lines)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # download from / upload to releases of this repository
+
+concurrency:
+  group: build-mac
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'ladyqwickske/tb-tools'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.intel && '["arm64","x86_64"]' || '["arm64"]') }}
+    runs-on: ${{ matrix.arch == 'x86_64' && 'macos-15-intel' || 'macos-15' }}
+    timeout-minutes: 60
+    env:
+      SHOW_ERROR_DETAILS: ${{ inputs.show_error_details }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      QUIET: ${{ github.workspace }}/tools/.github/scripts/quiet-run.sh
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      ALLOW_PUBLISHED: ${{ inputs.allow_published }}
+    steps:
+      - name: Check the secret
+        env:
+          READ_TOKEN: ${{ secrets.CHESTTRACKER_READ_TOKEN }}
+        run: |
+          [ -n "$READ_TOKEN" ] || { echo "::error::Add the secret CHESTTRACKER_READ_TOKEN (fine-grained token, Contents: read-only on tb-chesttracker)."; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ladyqwickske/tb-chesttracker
+          token: ${{ secrets.CHESTTRACKER_READ_TOKEN }}
+          ref: ${{ inputs.ref }}
+          path: src
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        working-directory: src
+        run: |
+          python -m pip install --upgrade pip
+          # cryptography 49+ has no Intel-Mac wheel: pip then compiles it
+          # against the runner's OpenSSL and the app crashes on Intel Macs
+          # ("Symbol not found: _SSL_get0_group_name"). 48.x ships a
+          # universal2 wheel with its own OpenSSL built in.
+          if [ "${{ matrix.arch }}" = "x86_64" ]; then
+            pip install --only-binary=cryptography "cryptography<49"
+          fi
+          pip install -r tb_autocrypt/requirements.txt pyinstaller
+          if [ "${{ matrix.arch }}" = "x86_64" ]; then
+            python -c "import cryptography, sys; v = cryptography.__version__; print('cryptography', v); sys.exit(int(v.split('.')[0]) >= 49)" \
+              || { echo "::error::A package pulled in cryptography 49+, which has no Intel-Mac wheel"; exit 1; }
+          fi
+
+      # Drafts can't be downloaded by tag, so the release is found in the list
+      # and its zip fetched by asset id.
+      - name: Get the setup data from the Windows release
+        run: |
+          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate | jq -s 'add')
+          want="$RELEASE_TAG"
+          if [ -n "$want" ] && [ "${want#tb-tools-}" = "$want" ]; then want="tb-tools-$want"; fi
+          rel=$(echo "$releases" | jq -c --arg t "$want" '
+            [.[] | select(if $t == "" then (.tag_name | test("^tb-tools-[0-9]")) else .tag_name == $t end)
+                 | select(any(.assets[]; .name | test("^TB-Tools-[0-9][^/]*\\.zip$")))][0] // empty')
+          [ -n "$rel" ] || { echo "::error::No release ${want:-tb-tools-<version>} with a Windows zip (TB-Tools-<version>.zip) found."; exit 1; }
+          tag=$(echo "$rel" | jq -r .tag_name)
+          draft=$(echo "$rel" | jq -r .draft)
+          echo "Release: $tag (draft: $draft)"
+          if [ "$draft" != true ] && [ "$ALLOW_PUBLISHED" != true ]; then
+            echo "::error::$tag is already published; adding the Mac zip would make it public at once. Tick 'allow published' if that is what you want."; exit 1
+          fi
+          echo "RELEASE_TAG_RESOLVED=$tag" >> "$GITHUB_ENV"
+          asset=$(echo "$rel" | jq -r '[.assets[] | select(.name | test("^TB-Tools-[0-9][^/]*\\.zip$"))][0].id')
+          mkdir -p "$RUNNER_TEMP/winrel"
+          gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$asset" > "$RUNNER_TEMP/win.zip"
+          unzip -q "$RUNNER_TEMP/win.zip" -d "$RUNNER_TEMP/winrel"
+          DATA=$(find "$RUNNER_TEMP/winrel" -maxdepth 4 -type d -name user_data | head -1)
+          [ -n "$DATA" ] || { echo "::error::No user_data folder in the Windows zip"; exit 1; }
+          echo "SETUP_DATA=$DATA" >> "$GITHUB_ENV"
+
+      - name: Build TB-Tools.app
+        working-directory: src
+        run: '"$QUIET" "PyInstaller Mac build" -- python build_autocrypt_portable.py --data-dir "$SETUP_DATA"'
+
+      - name: Add the zip to the release
+        working-directory: src
+        run: |
+          ls -la dist/TB-Tools-mac-*.zip
+          gh release upload "$RELEASE_TAG_RESOLVED" dist/TB-Tools-mac-*.zip --clobber
+          echo "::notice::Added to release $RELEASE_TAG_RESOLVED (see https://github.com/$GH_REPO/releases while signed in)"
