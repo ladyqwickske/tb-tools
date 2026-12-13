@@ -125,6 +125,7 @@ jobs:
             echo "::error::$tag is already published; adding the Mac zip would make it public at once. Tick 'allow published' if that is what you want."; exit 1
           fi
           echo "RELEASE_TAG_RESOLVED=$tag" >> "$GITHUB_ENV"
+          echo "RELEASE_ID=$(echo "$rel" | jq -r .id)" >> "$GITHUB_ENV"
           asset=$(echo "$rel" | jq -r '[.assets[] | select(.name | test("^TB-Tools-[0-9][^/]*\\.zip$"))][0].id')
           mkdir -p "$RUNNER_TEMP/winrel"
           gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$asset" > "$RUNNER_TEMP/win.zip"
@@ -141,5 +142,13 @@ jobs:
         working-directory: src
         run: |
           ls -la dist/TB-Tools-mac-*.zip
-          gh release upload "$RELEASE_TAG_RESOLVED" dist/TB-Tools-mac-*.zip --clobber
+          # A draft has no tag yet, so gh can't find it by tag: use its id.
+          for f in dist/TB-Tools-mac-*.zip; do
+            name=$(basename "$f")
+            for a in $(gh api "repos/$GH_REPO/releases/$RELEASE_ID" --jq ".assets[] | select(.name == \"$name\") | .id"); do
+              gh api -X DELETE "repos/$GH_REPO/releases/assets/$a"
+            done
+            gh api -X POST "https://uploads.github.com/repos/$GH_REPO/releases/$RELEASE_ID/assets?name=$name" \
+              -H "Content-Type: application/zip" --input "$f" > /dev/null
+          done
           echo "::notice::Added to release $RELEASE_TAG_RESOLVED (see https://github.com/$GH_REPO/releases while signed in)"
