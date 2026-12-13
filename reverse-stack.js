@@ -82,20 +82,25 @@
   // Melee, else what Guardsman Melee would get there), not sized from the chain.
   const below = (st, hp, red, green) => Math.min(maxBelow(st, red), green === Infinity ? Infinity : maxBelow(hp, green));
 
-  function fill(list, limit) {
+  // Extra troops at the highest level (2026-12-13, the user): its counts x
+  // (1 + extra %) once the chain is filled, on top of the Leadership -- the
+  // other levels stay the same. Its siege engines: its Melee as shown / 10.
+  function fill(list, limit, extra) {
     let red = limit, green = Infinity, used = 0, level = null, start = [red, green];
+    const top = list.length ? list[0].level : null, boost = 1 + Math.max(extra || 0, 0) / 100;
     const melee = {};
     for (const s of list) {
       if (s.level !== level) { level = s.level; start = [red, green]; }
+      const mult = s.level === top ? boost : 1;
       let n;
       if (s.group === "E") {
-        const ref = s.level in melee ? melee[s.level] : below(s.meleeUnit[0], s.meleeUnit[1], start[0], start[1]);
-        n = Math.round(ref / 10);
+        const ref = s.level in melee ? melee[s.level] : below(s.meleeUnit[0], s.meleeUnit[1], start[0], start[1]) * mult;
+        n = s.count = Math.round(ref / 10);
       } else {
         n = below(s.strength, s.health, red, green);
-        if (s.column === "melee" && (s.group === "G" || !(s.level in melee))) melee[s.level] = n;
+        s.count = Math.round(n * mult);
+        if (s.column === "melee" && (s.group === "G" || !(s.level in melee))) melee[s.level] = s.count;
       }
-      s.count = n;
       if (n > 0) { // 0 doesn't hold back the rest
         if (holdsBack(s)) { red = n * s.strength; green = n * s.health; }
         used += n * s.leadership;
@@ -104,16 +109,18 @@
     return used;
   }
 
-  // Largest chain within leadership: sets the counts, returns the Leadership used.
-  function solve(list, leadership) {
+  // Largest chain within leadership: sets the counts, returns the Leadership used
+  // (with the highest level's [extra] %, which comes on top).
+  function solve(list, leadership, extra) {
     if (!list.length || !(leadership > 0)) { list.forEach((s) => { s.count = 0; }); return 0; }
     // The largest Strength limit for the top level that fits (the Leadership used only grows with it).
     let lo = 0, hi = leadership * Math.max(...list.map((s) => s.strength)) * 2;
     for (let i = 0; i < 100; i++) {
       const mid = (lo + hi) / 2;
-      if (fill(list, mid) <= leadership) lo = mid; else hi = mid;
+      if (fill(list, mid, extra) <= leadership) lo = mid; else hi = mid;
     }
-    return fill(list, lo);
+    fill(list, lo, extra);
+    return list.reduce((sum, s) => sum + s.count * s.leadership, 0);
   }
 
   // [bonuses, epic] from a record / registration ({troops: {kind: {strength, health}}, strength_epic}).
