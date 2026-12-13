@@ -5,10 +5,10 @@
   "published_at": "2026-12-12",
   "required": false,
   "android": {
-    "version": "2.0.1",
-    "version_code": 54,
-    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-android-2.0.1/TB-Tools-2.0.1.apk",
-    "release_notes": "TB Tools 2.0.1: training stops when the silver cost per troop goes up (untick it under Troop training to train anyway); the amount is typed again when the game resets it; no more double trainings when the game is slow; faster training and less memory. Also: extra troops at the highest level in the reverse stack, and a screen scale setting for phones where the Watchtower button wasn't found. If something goes wrong, press Share log and send the zip to support@ccc-hq.com or on Telegram to @ladyqwickske.",
+    "version": "2.0.2",
+    "version_code": 55,
+    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-android-2.0.2/TB-Tools-2.0.2.apk",
+    "release_notes": "TB Tools 2.0.2: training no longer stops when only a few troops are needed (a single number in the amount box is read correctly); Read from report recognises troop names with a misread level, which could give too low a Strength and too many troops in your lists. Read your report again after updating.",
     "published_at": "2026-12-13",
     "required": false
   },
