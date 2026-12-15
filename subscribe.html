@@ -132,6 +132,29 @@
     outline: none;
     border-color: var(--gold-dim);
   }
+  /* The cCc clan picker: the same dark field as the text boxes, a gold arrow, dark menu items */
+  select {
+    width: 100%;
+    padding: 11px 40px 11px 14px;
+    background-color: var(--void);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23d4af37' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    border: 1px solid var(--panel-line);
+    border-radius: 2px;
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 0.96rem;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+  }
+  select:hover { border-color: var(--gold-dim); }
+  select:focus { outline: none; border-color: var(--gold-dim); }
+  select:invalid, select.placeholder { color: var(--ink-dim); }
+  select option { background: var(--panel); color: var(--ink); }
+  select option[value=""] { color: var(--ink-dim); }
   .plan-list {
     display: flex;
     flex-direction: column;
@@ -721,7 +744,7 @@
         <p class="ccc-hint">cCc members get the basic Battle Calculator for free and 50% off Auto-Crypt, the paid Battle Calculator (with troop training) and All-In, after approval. Tick this to send a request — no payment needed. Once you're approved, come back here to claim your free 7-day trial: one in total, not one per package (All-In tries everything); it doesn't start on its own.</p>
         <div id="ccc-clan-row" style="display:none; margin: 10px 0 0 25px;">
           <label for="ccc-clan">Which cCc clan are you in?</label>
-          <select id="ccc-clan">
+          <select id="ccc-clan" required>
             <option value="">Choose your clan…</option>
             ${(st.ccc_clans || []).map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)} (kingdom ${escHtml(c.kingdom)})</option>`).join("")}
             <option value="none">I'm not sure / my clan isn't listed</option>
