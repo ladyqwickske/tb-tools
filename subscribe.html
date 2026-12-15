@@ -718,7 +718,16 @@
           <input type="checkbox" id="ccc-request" />
           <label for="ccc-request" class="consent-label"><strong>I'm a member of the cCc clan</strong></label>
         </div>
-        <p class="ccc-hint">cCc members get the basic Battle Calculator for free and 50% off Auto-Crypt, the paid Battle Calculator (with troop training) and All-In, after approval. Tick this to send a request — no payment needed. Once you're approved, come back here to claim your free 7-day trial: one in total, not one per package (All-In tries everything); it doesn't start on its own.</p>`;
+        <p class="ccc-hint">cCc members get the basic Battle Calculator for free and 50% off Auto-Crypt, the paid Battle Calculator (with troop training) and All-In, after approval. Tick this to send a request — no payment needed. Once you're approved, come back here to claim your free 7-day trial: one in total, not one per package (All-In tries everything); it doesn't start on its own.</p>
+        <div id="ccc-clan-row" style="display:none; margin: 10px 0 0 25px;">
+          <label for="ccc-clan">Which cCc clan are you in?</label>
+          <select id="ccc-clan">
+            <option value="">Choose your clan…</option>
+            ${(st.ccc_clans || []).map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)} (kingdom ${escHtml(c.kingdom)})</option>`).join("")}
+            <option value="none">I'm not sure / my clan isn't listed</option>
+          </select>
+        </div>`;
+      document.getElementById("ccc-clan").addEventListener("change", updateContinueEnabled);
       const cb = document.getElementById("ccc-request");
       cb.addEventListener("change", () => setCccMode(cb.checked));
       if (location.hash === "#ccc") { cb.checked = true; setCccMode(true); }
@@ -726,8 +735,12 @@
     box.style.display = "block";
   }
 
+  const escHtml = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
   function setCccMode(on) {
     cccMode = on;
+    const clanRow = document.getElementById("ccc-clan-row");
+    if (clanRow) clanRow.style.display = on ? "block" : "none";
     document.getElementById("purchase-fields").style.display = on ? "none" : "block";
     document.getElementById("withdrawal-row").style.display = on ? "none" : "flex";
     document.getElementById("or-divider").style.display = on ? "none" : "";
@@ -746,6 +759,12 @@
       errorEl.style.display = "block";
       return;
     }
+    const clan = document.getElementById("ccc-clan").value;
+    if (!clan) {
+      errorEl.textContent = "Please choose your clan (or \"I'm not sure\"), so we can find you faster.";
+      errorEl.style.display = "block";
+      return;
+    }
     const btn = document.getElementById("continue-btn");
     btn.disabled = true;
     btn.textContent = "Sending...";
@@ -757,6 +776,7 @@
           id_token: currentIdToken,
           name,
           tb_username: tbUsername,
+          clan: clan === "none" ? "" : clan,
           terms_accepted: document.getElementById("agree-terms").checked,
         }),
       });
@@ -782,7 +802,8 @@
   function updateContinueEnabled() {
     const agreedTerms = document.getElementById("agree-terms").checked;
     const agreedWithdrawal = document.getElementById("agree-withdrawal").checked;
-    const ready = cccMode ? agreedTerms : (agreedTerms && agreedWithdrawal);
+    const clanEl = document.getElementById("ccc-clan");
+    const ready = cccMode ? (agreedTerms && !!(clanEl && clanEl.value)) : (agreedTerms && agreedWithdrawal);
     document.getElementById("continue-btn").disabled = !ready;
     document.getElementById("continue-btn-paypal").disabled = !ready;
   }
