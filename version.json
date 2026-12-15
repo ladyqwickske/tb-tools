@@ -5,11 +5,11 @@
   "published_at": "2026-12-12",
   "required": false,
   "android": {
-    "version": "2.0.2",
-    "version_code": 55,
-    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-android-2.0.2/TB-Tools-2.0.2.apk",
-    "release_notes": "TB Tools 2.0.2: training no longer stops when only a few troops are needed (a single number in the amount box is read correctly); Read from report recognises troop names with a misread level, which could give too low a Strength and too many troops in your lists. Read your report again after updating.",
-    "published_at": "2026-12-13",
+    "version": "2.0.3",
+    "version_code": 56,
+    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-android-2.0.3/TB-Tools-2.0.3.apk",
+    "release_notes": "TB Tools 2.0.3: crypting works again on phones where the Play Store was taken for being in front of the game; fewer waits and less tapping around while crypting; troops like Rider III and Archer III are trained again (the level badge colour is read too); captains are no longer taken out when their slot was read as empty; fewer pauses after a speed-up; the Stop button stays at the top of the screen so it can't cover a crypt.",
+    "published_at": "2026-12-15",
     "required": false
   },
   "mac": {
