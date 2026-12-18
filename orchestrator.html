@@ -772,7 +772,8 @@
   function towersHtml(c) {
     const over = overOf("clan", c.name), file = c.file || {};
     const val = (f) => f in over ? String(over[f] || "") : String(file[f] || "");
-    const ch = val("tower_channel"), et = val("tower_event_type");
+    const ch = val("tower_channel"), et = val("tower_event_type"), rc = val("report_channel");
+    const rcKnown = c.report_channel !== undefined;   // the PC's chesttracker knows the report channel
     const mark = (f, v) => f in over ? (String(c[f] || "") === v ? "" : WAIT) + resetBtn("clan", c.name, f) : "";
     const types = (c.eventTypes || []).map(t => t.name);
     const known = c.eventTypes !== undefined;
@@ -789,16 +790,19 @@
       foldHtml("tow:" + c.name, "Settings", ch ? ch : "", '<div class="fgrid">' +
         '<span class="field" title="The channel\'s name exactly as in the game\'s list of chats">Channel <input type="text" placeholder="e.g. cCc Tower K1059" value="' + attr(ch) + '" data-tower-set="tower_channel" data-clan="' + attr(c.name) + '" style="width:200px"' + (known ? "" : " disabled") + ">" + mark("tower_channel", ch) + "</span>" +
         '<span class="field" title="The event type in this clan\'s calendar whose event of the day gets the registrations">Event type <select data-tower-set="tower_event_type" data-clan="' + attr(c.name) + '"' + (known ? "" : " disabled") + ">" + opts.join("") + "</select>" + mark("tower_event_type", et) + "</span>" +
-        '<span class="toggle" title="The PC posts its own markers in the channel: START around noon the day before the towers day, and CHECK at every read. Off: nothing is posted.">' +
+        '<span class="toggle" title="The PC posts its own markers in the channel: START around noon the day before the towers day, CHECK at every read, and END after the event (right after the reset). Off: nothing is posted.">' +
           sw(mVal, 'data-flag="clan|' + attr(c.name) + '|tower_markers"', "Markers for " + c.name, c.tower_markers === undefined) + "Markers" +
           (mHas ? (!!c.tower_markers === mVal ? "" : WAIT) + resetBtn("clan", c.name, "tower_markers") : "") + "</span>" +
+        '<span class="field" title="' + attr(rcKnown
+          ? "A chat channel of the clan's own in the game (its name exactly as in the list of chats): the tower reports are posted there as well — 6 h and 3 h before the reset, the last call (1 h before) and the FINAL report right after the reset — as short plain messages with every name. Empty: only by e-mail / Telegram."
+          : "Update the PC's chesttracker to post the tower reports in a channel in the game.") + '">Report channel <input type="text" placeholder="e.g. cCc SK7 Reports" value="' + attr(rc) + '" data-tower-set="report_channel" data-clan="' + attr(c.name) + '" style="width:200px"' + (rcKnown ? "" : " disabled") + ">" + mark("report_channel", rc) + "</span>" +
       "</div>", !on) +
       '<div class="actionrow">' +
         b("start", "📌 START marker", "Post the START marker in the tower channel now (for the towers event starting at today's reset, or the one running now)") +
         b("check", "🔄 Read now", "Read the tower channel now, as the timer does, and save the registrations: a CHECK marker first when Markers is on, then read back to the previous CHECK marker (without markers: from the event's start)") +
       "</div>" +
       foldHtml("towadv:" + c.name, "More reads", "", '<div class="actionrow">' +
-        b("read", "📜 Full read", "Read the tower channel from the event's start and save the registrations: everything is read again, so OCR corrections and reader fixes count for every message (a CHECK marker first when Markers is on). Takes longer.") +
+        b("read", "📜 Full read", "Read the tower channel from the event's start and save the registrations: everything is read again, so OCR corrections and reader fixes count for every message (a CHECK marker first when Markers is on). Takes longer. After the event (up to two days): reads the event that ended and sends its FINAL report.") +
         b("test", "🧪 Test read", "A test read: the PC reads the tower channel (the running towers event, else the last 24 hours) and e-mails what it read. Nothing is saved, no marker is posted.") +
         b("rematch", "🔤 Match names again", "Apply the OCR corrections to the names read so far, without opening the game: the members that now match get their 1. The result is e-mailed.") +
       "</div>") +
@@ -819,7 +823,7 @@
         "<div><h2>Chest counting</h2>" + scheduleHtml(c) + "</div>" +
         "<div><h2>Game data</h2>" + gameDataHtml(c) + "</div>" +
         "<div><h2>Resource tracking" + info("Who sent what in Clan Capital → History, read once a day after midnight (yesterday's donations; today's are never recorded). ↺ goes back to the clan's own settings on the PC.") + "</h2>" + resourcesHtml(c) + "</div>" +
-        "<div><h2>Tower registrations (chat)" + info("On the towers day (the day of the chosen event type in the clan's calendar) the PC reads the tower channel from the day's date marker on: every member who posted a Vault of the Ancients location gets 1 in that event (a name posted right after the Vault: that member). Markers: the PC posts a START marker around noon the day before and a CHECK marker at each read, so it only scrolls back to the last one.") + "</h2>" + towersHtml(c) + "</div>" +
+        "<div><h2>Tower registrations (chat)" + info("On the towers day (the day of the chosen event type in the clan's calendar) the PC reads the tower channel from the day's date marker on: every member who posted a Vault of the Ancients location gets 1 in that event (a name posted right after the Vault: that member). Markers: the PC posts a START marker around noon the day before and a CHECK marker at each read, so it only scrolls back to the last one, and an END marker after the event. Right after the reset that ends the event the PC reads the channel a last time and sends the FINAL report: everyone who didn't build a tower. Report channel: the reports also posted in the game.") + "</h2>" + towersHtml(c) + "</div>" +
       "</div>";
   }
 
