@@ -129,6 +129,7 @@
   .shield b { color: var(--ink); font-weight: 500; }
   .shield.low b { color: var(--gold-bright); }
   .shield.out b { color: var(--danger-bright); }
+  .shield.down b { color: var(--gold-bright); }
 
   /* cards */
   .cards { display: flex; flex-direction: column; gap: 6px; }
@@ -377,6 +378,9 @@
   };
   function shieldHtml(sh) {
     if (!sh || !sh.on) return "";
+    if (sh.down) return '<span class="shield down" title="Lowered on purpose: the PC leaves it down and doesn\'t look at it' +
+      (sh.down === "permanent" ? ', until it is set back to kept up' : ' until then; afterwards it checks it and puts it back up') + '">🛡️ <b>lowered</b> ' +
+      (sh.down === "permanent" ? "until further notice" : "until " + fmt(sh.down)) + "</span>";
     if (!sh.expires) return '<span class="shield" title="Checked at the next run or login (or press 🛡️ Shield)">🛡️ Shield <b>not read yet</b></span>';
     const ms = Date.parse(sh.expires) - Date.now();
     const tip = "Peace Shield " + (ms > 0 ? "runs out " : "ran out ") + fmt(sh.expires).replace(/&amp;/g, "&") + (sh.checked ? " — counted down from the reading " + rel(sh.checked) : "");
@@ -508,7 +512,28 @@
   const clansOf = () => ((data && data.status) || {}).clans || [];
   const isLive = (c) => effectiveState() === "running" && (data.status || {}).clan === c.name;
   // what the Run import tool had chosen: kept while the page refreshes
-  const ui = { vKind: "voltron-all", vEvent: "", vEventText: "" };
+  const ui = { vKind: "voltron-all", vEvent: "", vEventText: "", sdPick: {} };
+
+  // The Peace Shield lowered on purpose (e.g. for an event): kept up / lowered until … / lowered until
+  // further notice. Saved as shield_down: "permanent" or an ISO time (null = kept up). sh: the PC's
+  // c.shield / v.shield (sh.down: what the PC uses now; an older PC doesn't send it).
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const localInput = (iso) => { const d = new Date(iso); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
+  function shieldDownHtml(scope, name, sh) {
+    if (!sh || !sh.on) return "";
+    const key = scope + "|" + name, known = "down" in sh;
+    const set = overOf(scope, name).shield_down || "";
+    const mode = ui.sdPick[key] ? "until" : set === "permanent" ? "permanent" : set ? "until" : "";
+    const waiting = known && (sh.down || "") !== set && !(set && set !== "permanent" && sh.down && Date.parse(sh.down) === Date.parse(set));
+    const opt = (v, label) => '<option value="' + v + '"' + (mode === v ? " selected" : "") + ">" + label + "</option>";
+    const minIso = localInput(new Date(Date.now() + 5 * 60000).toISOString());
+    return '<span class="field" title="' + attr(known
+      ? "Lower the Peace Shield on purpose (e.g. for an event): the PC leaves it down and doesn't even look at it. Until a time: afterwards it checks it at once and puts it back up (buy + activate). Until further notice: until you set it back to kept up — then it checks it at once (a clan: a run now; a Stay Alive account: a login now) and puts it back up. Lower the shield in the game yourself."
+      : "Update the chesttracker on the PC to set this here") + '">Shield <select data-sdown="' + attr(key) + '"' + (known ? "" : " disabled") + ">" +
+      opt("", "kept up") + opt("until", "lowered until…") + opt("permanent", "lowered until further notice") + "</select>" +
+      (mode === "until" ? '<input type="datetime-local" data-sdown-until="' + attr(key) + '" min="' + attr(minIso) + '" value="' + attr(set && set !== "permanent" ? localInput(set) : "") + '">' : "") +
+      (waiting ? WAIT : "") + "</span>";
+  }
 
   function clanFlag(c, f) {
     const over = overOf("clan", c.name), file = c.file || {};
@@ -546,6 +571,7 @@
           (knowsDone && c.lastDoneOk === false ? ' <span class="badge wait" title="The run ended without all chests read and uploaded">' + esc(c.lastDoneNote || "not finished") + "</span>" : "") + "</span>" +
         '<span class="meta">Next run <b>' + (c.enabled ? (c.nextRun ? fmt(c.nextRun) + "</b> (" + esc(rel(c.nextRun)) + ")" : "—</b>") : "off</b>") + "</span>" +
         shieldHtml(c.shield) +
+        shieldDownHtml("clan", c.name, c.shield) +
         (c.clan_help !== undefined ? clanToggle(c, "clan_help", "Clan help", "Tap the clan-help hand (bottom right) when it shows, before the Gifts tabs") : "") +
         '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
           (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
@@ -840,6 +866,7 @@
         '<div class="settings">' +
           flag("open_gifts", "openGifts", "Open gifts", "Open the gifts at each login (claim all / open one by one). Off: the Gifts tabs aren't touched.") +
           flag("check_shield", "checkShield", "Peace Shield", "Check the Peace Shield at each login, and set one up again when none is active. Off: the shield isn't looked at.") +
+          (v.checkShield ? shieldDownHtml("vacation", v.name, v.shield) : "") +
           flag("clan_help", "clanHelp", "Clan help", "Tap the clan-help hand (bottom right) at each login when it shows. Off: it isn't tapped.") +
           '<span class="field" title="Who gets this account\'s e-mails (several: separate with commas). Empty: the main address.">E-mails to <input type="text" data-vac-mail="' + attr(v.name) + '" value="' + attr(shown) + '" placeholder="' + attr(main ? "main: " + main : "main address") + '" style="width:240px"' + (mKnown ? "" : " disabled") + ">" +
             (mHas ? ((v.emailTo || "") === over.email_to ? "" : WAIT) + resetBtn("vacation", v.name, "email_to") : "") + "</span>" +
@@ -1000,6 +1027,24 @@
     if (t.id === "vKind") { ui.vKind = t.value; ui.vEvent = ""; renderClan(); return; }
     if (t.id === "vEventSel") { ui.vEvent = t.value; renderClan(); return; }
     if (t.id === "vEvent") { ui.vEventText = t.value; return; }
+    if (t.dataset.sdown) {
+      const key = t.dataset.sdown, i = key.indexOf("|"), scope = key.slice(0, i), name = key.slice(i + 1);
+      if (t.value === "until") { ui.sdPick[key] = true; render(); const el = document.querySelector('[data-sdown-until="' + CSS.escape(key) + '"]'); if (el) el.focus(); return; }
+      delete ui.sdPick[key];
+      if (t.value === "permanent" && !confirm("Mark " + name + "'s Peace Shield as lowered until further notice?\n\nThe PC leaves it down and doesn't look at it until you set it back to \"kept up\". Lower the shield in the game yourself.")) { render(); return; }
+      if (t.value === "" && !overOf(scope, name).shield_down) { render(); return; }
+      send({ set: { scope, name, field: "shield_down", value: t.value === "permanent" ? "permanent" : null } });
+      return;
+    }
+    if (t.dataset.sdownUntil) {
+      const key = t.dataset.sdownUntil, i = key.indexOf("|"), scope = key.slice(0, i), name = key.slice(i + 1);
+      if (!t.value) return;
+      const d = new Date(t.value);
+      if (Number.isNaN(d.getTime()) || d.getTime() <= Date.now()) { status("Give a time in the future for the shield to go back up.", false); return; }
+      delete ui.sdPick[key];
+      send({ set: { scope, name, field: "shield_down", value: d.toISOString() } });
+      return;
+    }
     if (t.dataset.iv !== undefined && t.dataset.iv) {
       const name = t.dataset.iv, n = Number(t.value);
       if (!(n >= 0.25 && n <= 48)) { status("An interval is between 0.25 and 48 hours.", false); return; }
