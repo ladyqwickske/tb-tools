@@ -73,8 +73,8 @@
     font-family: var(--body); font-size: 0.9rem; }
   input:focus, select:focus { outline: none; border-color: var(--gold-dim); }
   input:disabled, select:disabled { opacity: 0.5; }
-  .reset { background: none; border: none; color: var(--gold); cursor: pointer; padding: 0 3px; font-size: 0.95rem; line-height: 1; }
-  .reset:hover { color: var(--gold-bright); }
+  .reset { background: none; border: none; color: var(--gold); cursor: pointer; padding: 0 3px; font-size: 0.95rem; line-height: 1; opacity: 0.55; }
+  .reset:hover, .reset:focus-visible { color: var(--gold-bright); opacity: 1; }
   .wait { font-size: 0.75rem; cursor: help; }
   .switch { position: relative; width: 34px; height: 20px; flex: none; border-radius: 999px; border: none; background: #2a3150; cursor: pointer; padding: 0; transition: background .15s; vertical-align: middle; }
   .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #cfd3d8; transition: transform .15s, background .15s; }
@@ -180,12 +180,36 @@
   .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .add input { flex: 1 1 260px; }
 
-  @media (max-width: 900px) { .clan-grid { grid-template-columns: 1fr; } }
+  /* aligned settings (2026-12): a label column and a control column, the same in every card */
+  .fgrid { --lab: 150px; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .fgrid.sepline { padding-top: 8px; border-top: 1px dashed var(--panel-line); }
+  .fgrid > .field, .fgrid > .toggle { display: grid; grid-template-columns: var(--lab); grid-template-rows: auto; grid-auto-flow: column;
+    grid-auto-columns: max-content; column-gap: 10px; align-items: center; white-space: normal; }
+  .fgrid > .toggle > .switch { order: 2; }
+  .fgrid > .toggle > .wait, .fgrid > .toggle > .reset { order: 3; }
+  .fgrid > .toggle > .note { order: 4; }
+  .fgrid > .field select, .fgrid > .field input[type="text"] { width: 240px; max-width: 100%; }
+  .fgrid > .field input[type="text"] { width: 240px !important; }
+  .statusline { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--panel-line); }
+  .actionrow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  details.fold { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--panel-line); }
+  details.fold details.fold { margin-top: 6px; }
+  details.fold > summary { cursor: pointer; list-style: none; font-family: var(--utility); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); user-select: none; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--gold-dim); }
+  details.fold[open] > summary::before { content: "▾"; }
+  details.fold > summary:hover { color: var(--gold-bright); }
+  details.fold > summary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+  details.fold > summary .hint { text-transform: none; letter-spacing: 0; font-family: var(--body); font-size: 0.8rem; font-style: italic; margin-left: 6px; }
+  @media (max-width: 1180px) { .clan-grid { grid-template-columns: 1fr; } }
   @media (max-width: 640px) {
     .controls { margin-left: 0; width: 100%; }
     .actions { margin-left: 0; width: 100%; }
     .name { min-width: 0; }
     .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fgrid { --lab: 96px; }
+    .fgrid > .field, .fgrid > .toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .fgrid > .field select, .fgrid > .field input[type="text"] { width: 100% !important; }
     .log-row { grid-template-columns: 1fr; }
   }
 </style>
@@ -386,6 +410,20 @@
     const tip = "Peace Shield " + (ms > 0 ? "runs out " : "ran out ") + fmt(sh.expires).replace(/&amp;/g, "&") + (sh.checked ? " — counted down from the reading " + rel(sh.checked) : "");
     return '<span class="shield ' + (ms <= 0 ? "out" : ms < 24 * 3600000 ? "low" : "") + '" title="' + attr(tip) + '">🛡️ ' + (ms > 0 ? "<b>" + left(ms) + "</b> left" : "<b>may have run out</b>") + "</span>";
   }
+  // Folds (<details>): opened or closed by the user stays that way when the page refreshes
+  const foldKey = "orcFolds";
+  const foldState = (() => { try { return JSON.parse(sessionStorage.getItem(foldKey) || "{}"); } catch (e) { return {}; } })();  // key -> open?
+  function foldHtml(key, label, hint, body, defOpen) {
+    const st = foldState[key], open = st === undefined ? !!defOpen : st;
+    return '<details class="fold" data-fold="' + attr(key) + '"' + (open ? " open" : "") + "><summary>" + esc(label) +
+      (hint ? ' <span class="hint">' + esc(hint) + "</span>" : "") + "</summary>" + body + "</details>";
+  }
+  document.addEventListener("click", (ev) => {
+    const sum = ev.target.closest && ev.target.closest("details.fold > summary");
+    if (!sum) return;
+    const d = sum.parentElement;
+    setTimeout(() => { foldState[d.dataset.fold] = d.open; try { sessionStorage.setItem(foldKey, JSON.stringify(foldState)); } catch (e) {} }, 0);
+  });
   const sw = (on, attrs, label, disabled) => '<button type="button" class="switch" role="switch" aria-checked="' + !!on + '"' + (label ? ' aria-label="' + attr(label) + '"' : "") + (disabled ? " disabled" : "") + " " + attrs + "></button>";
 
   // ---------------------------------------------------------------- talking to the orchestrator
@@ -540,11 +578,11 @@
     const has = f in over;
     return { has, value: has ? !!over[f] : !!file[f], waiting: has && !!c[f] !== !!over[f] };
   }
-  function clanToggle(c, f, label, title, notReady) {
+  function clanToggle(c, f, label, title, notReady, extra) {
     const s = clanFlag(c, f);
     return '<span class="toggle" title="' + attr(title + (notReady ? " (not set up in orchestrator.json)" : "")) + '">' +
       sw(s.value, 'data-flag="clan|' + attr(c.name) + "|" + f + '"', label + " for " + c.name, notReady && !s.value) + label +
-      (s.has ? (s.waiting ? WAIT : "") + resetBtn("clan", c.name, f) : "") + "</span>";
+      (s.has ? (s.waiting ? WAIT : "") + resetBtn("clan", c.name, f) : "") + (extra || "") + "</span>";
   }
 
   function scheduleHtml(c) {
@@ -566,11 +604,13 @@
         '<span class="actions"><button class="btn small" data-cmd="runnow" data-clan="' + attr(c.name) + '">⚡ Run now</button>' +
           '<button class="btn small" data-cmd="shield-check" data-clan="' + attr(c.name) + '" title="Check the Peace Shield now (renewed when it is low)">🛡️ Shield</button></span>' +
       "</div>" +
-      '<div class="settings">' +
+      '<div class="statusline">' +
         '<span class="meta">Last run <b>' + (done ? fmt(done) : knowsDone ? "none recorded yet" : "never") + "</b>" + (done ? " (" + esc(rel(done)) + ")" : "") +
           (knowsDone && c.lastDoneOk === false ? ' <span class="badge wait" title="The run ended without all chests read and uploaded">' + esc(c.lastDoneNote || "not finished") + "</span>" : "") + "</span>" +
         '<span class="meta">Next run <b>' + (c.enabled ? (c.nextRun ? fmt(c.nextRun) + "</b> (" + esc(rel(c.nextRun)) + ")" : "—</b>") : "off</b>") + "</span>" +
         shieldHtml(c.shield) +
+      "</div>" +
+      foldHtml("set:" + c.name, "Settings", "every " + iv + " h", '<div class="fgrid">' +
         shieldDownHtml("clan", c.name, c.shield) +
         (c.clan_help !== undefined ? clanToggle(c, "clan_help", "Clan help", "Tap the clan-help hand (bottom right) when it shows, before the Gifts tabs") : "") +
         '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
@@ -578,8 +618,7 @@
         tgFieldHtml(c, over, file) +
         alignFieldHtml(c.name, c.align_group, "align_group" in over, over.align_group, file.align_group, c.align_group !== undefined, "clan") +
         viaHtml("clan", c.name, c.notify_via, over, file, c.notify_via !== undefined) +
-      "</div>" +
-      routesHtml(c, over, file) +
+      "</div>" + routesHtml(c, over, file)) +
     "</div>";
   }
 
@@ -602,14 +641,14 @@
     const tip = known
       ? "Where this clan's messages go on Telegram: the admin chat (main chat, Stay Alive tab), the clan's own chat (the Telegram field above), both, or not at all. Growth checks, Imports (Voltron, calendar, tournament journal, chest import report), Period resets (the notice that a period was reset / a new one started), Towers (a digest of the registrations 6, 3 and 1 hours before the reset, the last one with who still has to register; set tower_digest_hours in orchestrator.json, [] = a message for every change) and Other (shield, resources) all go to the admin chat unless you choose otherwise here. The period RESULTS (the performance report) are posted by the clan's database, to the clan channel set on its Admin → Telegram tab. Errors and other technical messages always go to the admin chat. A clan without its own chat uses the admin chat. ↺ goes back to the default."
       : "Update the chesttracker on the PC to set this here";
-    return '<div class="settings" title="' + attr(tip) + '"><span class="meta">Telegram goes to</span>' +
+    return foldHtml("routes:" + c.name, "Telegram goes to", "", '<div class="fgrid" title="' + attr(tip) + '">' +
       ROUTE_KINDS.map(([kind, label, dflt]) => {
         const f = "telegram_" + kind, has = f in over;
         const value = has ? over[f] : (file[f] || dflt);
         return '<span class="field">' + label + ' <select data-route="' + attr(c.name) + "|" + f + '"' + (known ? "" : " disabled") + ">" +
           ROUTE_OPTS.map(([v, l]) => '<option value="' + v + '"' + (v === value ? " selected" : "") + ">" + l + (v === dflt ? " (default)" : "") + "</option>").join("") + "</select>" +
           (has ? ((c[f] || dflt) === over[f] ? "" : WAIT) + resetBtn("clan", c.name, f) : "") + "</span>";
-      }).join("") + "</div>";
+      }).join("") + "</div>");
   }
   // "Run together": clans / Stay Alive accounts with the same group name are always run in the same cycle
   function alignFieldHtml(name, current, has, over, file, known, scope) {
@@ -639,26 +678,25 @@
       else if (!ui.vEvent) info = "Only the events not imported yet: nothing happens when they were all imported already. Pick an event to import it again.";
     }
     const kinds = [["voltron-all", "All game data imports"], ["voltron-import", "Tournament import"], ["voltron-growth", "Growth import (levels, clan list)"], ["voltron-calendar", "Calendar sync"], ["voltron-journal", "In-game tournaments (journal)"]];
-    return '<div class="card">' +
-      '<div class="row">' +
-        clanToggle(c, "voltron_import", "Tournament import", "Game data tournament import", !ready.import) + last("import") +
-      "</div>" +
-      '<div class="row" style="margin-top:6px">' +
-        clanToggle(c, "voltron_growth", "Growth import", "Game data growth import (hero, troop, captain levels, the clan list)") + last("growth") +
-      "</div>" +
-      '<div class="row" style="margin-top:6px">' +
-        clanToggle(c, "voltron_calendar", "Calendar sync", "Game calendar sync", !ready.calendar) + last("calendar") +
-      "</div>" +
-      '<div class="row" style="margin-top:6px"><span class="toggle">In-game tournaments</span>' +
+    return '<div class="card"><div class="fgrid">' +
+      clanToggle(c, "voltron_import", "Tournament import", "Game data tournament import", !ready.import, last("import")) +
+      clanToggle(c, "voltron_growth", "Growth import", "Game data growth import (hero, troop, captain levels, the clan list)", false, last("growth")) +
+      clanToggle(c, "voltron_calendar", "Calendar sync", "Game calendar sync", !ready.calendar, last("calendar")) +
+      '<span class="toggle">In-game tournaments' +
         '<span class="note">' + (c.journalOn ? (q.includes("journal") ? "⏳ waiting" : d.journal ? "last " + esc(d.journal) : "not run yet") : "not set up on the PC") + "</span>" +
         (c.journalLast ? '<span class="note">· ' + fmt(c.journalLast.at) + " — " + esc(c.journalLast.text) + "</span>" : "") +
+      "</span>" +
       "</div>" +
-      '<div class="settings">' +
+      '<div class="fgrid sepline">' +
+        '<div class="field">Run an import ' +
         '<select id="vKind" title="Which import">' + kinds.map(([v, l]) => '<option value="' + v + '"' + (v === ui.vKind ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" +
+        '<button class="btn primary small" id="vRun" data-clan="' + attr(c.name) + '">🛰 Run import now</button>' +
+        '</div>' +
+        ((listed || (journal && !listed && !(events && !events.length))) ? '<div class="field">Event ' : "") +
         (listed ? '<select id="vEventSel" title="Which in-game tournament event to import"><option value="">Events not imported yet</option>' + events.map(e => '<option value="' + attr(e.name) + '"' + (e.name === ui.vEvent ? " selected" : "") + ">" +
             esc(e.name) + (e.end ? " (ended " + esc(e.end.slice(5)) + ")" : "") + (e.imported ? " — ✔ imported: import again" : " — not imported yet") + "</option>").join("") + "</select>" : "") +
         (journal && !listed && !(events && !events.length) ? '<input type="text" id="vEvent" value="' + attr(ui.vEventText) + '" placeholder="Event to import again (optional)" title="Only this event (its name as on the Events page), also if it was imported before. Empty: the events not imported yet." style="width:240px">' : "") +
-        '<button class="btn primary small" id="vRun" data-clan="' + attr(c.name) + '">🛰 Run import now</button>' +
+        ((listed || (journal && !listed && !(events && !events.length))) ? '</div>' : "") +
       "</div>" +
       (info ? '<div class="sub-line">' + info + "</div>" : "") +
     "</div>";
@@ -694,7 +732,7 @@
     const n = dayDiff(r.lastRun), stale = on && (n === null || n > 2);
     const lastText = n === null ? "never run" : "last run <b>" + esc(n <= 0 ? "today" : n === 1 ? "yesterday" : n < 7 ? n + " days ago"
       : new Date(r.lastRun + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: n > 300 ? "numeric" : undefined })) + "</b>";
-    const showChips = on || openSet().has(c.name);
+    const showChips = openSet().has(c.name);
     const queued = c.resourcesQueued ? (c.resourcesQueuedWhat === "yesterday" ? "⏳ yesterday waiting" : "⏳ history waiting") : "";
     const badge = v.waiting ? '<span class="badge wait">⏳ Waiting for the PC</span>' : on ? '<span class="badge on">Tracking</span>' : '<span class="badge off">Off</span>';
     return '<div class="card' + (on ? " on" : "") + '">' +
@@ -704,7 +742,7 @@
         '<span class="meta' + (stale ? " stale" : "") + '"' + (stale ? ' title="Tracking is on but it hasn\'t run in the last two days"' : "") + ">" + (stale ? "⚠ " : "") + lastText + "</span>" +
         (queued ? '<span class="meta stale">' + queued + "</span>" : "") +
         '<span class="actions">' +
-          (!on ? '<button type="button" class="btn small" data-rt-open="' + attr(c.name) + '">' + (showChips ? "Hide resources ▴" : "Choose resources ▾") + "</button>" : "") +
+          ('<button type="button" class="btn small" data-rt-open="' + attr(c.name) + '">' + (showChips ? "Hide resources ▴" : "Choose resources ▾") + "</button>") +
           (showChips ? '<button type="button" class="btn small" data-rt-all="' + attr(c.name) + '" title="Track every resource">Select all</button>' : "") +
           (v.onHas || v.typesHas ? '<button type="button" class="btn small" data-rt-reset="' + attr(c.name) + '" title="Back to the clan\'s own settings on the PC">↺ PC settings</button>' : "") +
         "</span>" +
@@ -712,10 +750,10 @@
       (showChips ? '<div class="chips' + (on ? "" : " dim") + '">' + v.known.map(t =>
           '<button type="button" class="chip" aria-pressed="' + v.chosen.has(t) + '" data-rt-type="' + attr(c.name) + '" data-value="' + attr(t) + '" title="' + attr(t) + '"><span class="tick">✓</span>' + esc(t) + "</button>").join("") + "</div>" +
         (on ? "" : '<div class="sub-line">Tracking is off — the choice is kept for when you switch it on.</div>') : "") +
-      '<div class="settings">' +
+      foldHtml("resadv:" + c.name, "Read again", "", '<div class="actionrow">' +
         '<button class="btn small" data-res-cmd="resources-yesterday" data-clan="' + attr(c.name) + '" title="Read only YESTERDAY of every resource again, as the nightly run does (when it missed a night, e.g. the network was down). What it reads replaces what is stored for that day.">🌙 Re-run yesterday</button>' +
         '<button class="btn small" data-res-cmd="resources-history" data-clan="' + attr(c.name) + '" title="Read the clan\'s whole Clan Capital → History list again (TODAY skipped) and replace the stored resource history with it">📦 Re-import whole history</button>' +
-      "</div>" +
+      "</div>") +
     "</div>";
   }
   const resFind = (name) => resView.find(v => v.c.name === name);
@@ -748,20 +786,22 @@
       '<div class="row">' + (on ? '<span class="badge on">On</span>' : '<span class="badge off">Off — set a channel and an event type</span>') +
         '<span class="meta">Last read <b>' + (last ? fmt(last.at) : "—") + "</b>" + (last && last.text ? " · " + esc(last.text) : "") + "</span>" +
       "</div>" +
-      '<div class="settings">' +
+      foldHtml("tow:" + c.name, "Settings", ch ? ch : "", '<div class="fgrid">' +
         '<span class="field" title="The channel\'s name exactly as in the game\'s list of chats">Channel <input type="text" placeholder="e.g. cCc Tower K1059" value="' + attr(ch) + '" data-tower-set="tower_channel" data-clan="' + attr(c.name) + '" style="width:200px"' + (known ? "" : " disabled") + ">" + mark("tower_channel", ch) + "</span>" +
         '<span class="field" title="The event type in this clan\'s calendar whose event of the day gets the registrations">Event type <select data-tower-set="tower_event_type" data-clan="' + attr(c.name) + '"' + (known ? "" : " disabled") + ">" + opts.join("") + "</select>" + mark("tower_event_type", et) + "</span>" +
         '<span class="toggle" title="The PC posts its own markers in the channel: START around noon the day before the towers day, and CHECK at every read. Off: nothing is posted.">' +
           sw(mVal, 'data-flag="clan|' + attr(c.name) + '|tower_markers"', "Markers for " + c.name, c.tower_markers === undefined) + "Markers" +
           (mHas ? (!!c.tower_markers === mVal ? "" : WAIT) + resetBtn("clan", c.name, "tower_markers") : "") + "</span>" +
-      "</div>" +
-      '<div class="settings">' +
+      "</div>", !on) +
+      '<div class="actionrow">' +
         b("start", "📌 START marker", "Post the START marker in the tower channel now (for the towers event starting at today's reset, or the one running now)") +
         b("check", "🔄 Read now", "Read the tower channel now, as the timer does, and save the registrations: a CHECK marker first when Markers is on, then read back to the previous CHECK marker (without markers: from the event's start)") +
+      "</div>" +
+      foldHtml("towadv:" + c.name, "More reads", "", '<div class="actionrow">' +
         b("read", "📜 Full read", "Read the tower channel from the event's start and save the registrations: everything is read again, so OCR corrections and reader fixes count for every message (a CHECK marker first when Markers is on). Takes longer.") +
         b("test", "🧪 Test read", "A test read: the PC reads the tower channel (the running towers event, else the last 24 hours) and e-mails what it read. Nothing is saved, no marker is posted.") +
         b("rematch", "🔤 Match names again", "Apply the OCR corrections to the names read so far, without opening the game: the members that now match get their 1. The result is e-mailed.") +
-      "</div>" +
+      "</div>") +
     "</div>";
   }
 
@@ -863,7 +903,7 @@
           shieldHtml(v.shield) +
           '<span class="actions"><button class="btn small" data-cmd="shield-check" data-clan="' + attr(v.name) + '" title="Log in now and check the Peace Shield (renewed when it is low)">🛡️ Shield</button></span>' +
         "</div>" +
-        '<div class="settings">' +
+        foldHtml("vac:" + v.name, "Settings", "", '<div class="fgrid">' +
           flag("open_gifts", "openGifts", "Open gifts", "Open the gifts at each login (claim all / open one by one). Off: the Gifts tabs aren't touched.") +
           flag("check_shield", "checkShield", "Peace Shield", "Check the Peace Shield at each login, and set one up again when none is active. Off: the shield isn't looked at.") +
           (v.checkShield ? shieldDownHtml("vacation", v.name, v.shield) : "") +
@@ -874,7 +914,7 @@
             (tHas ? ((v.telegramChatId || "") === over.telegram_chat_id ? "" : WAIT) + resetBtn("vacation", v.name, "telegram_chat_id") : "") + "</span>" +
           alignFieldHtml(v.name, v.alignGroup, "align_group" in over, over.align_group, file.align_group, v.alignGroup !== undefined, "vacation") +
           viaHtml("vacation", v.name, v.notifyVia, over, file, v.notifyVia !== undefined) +
-        "</div>" +
+        "</div>") +
       "</div>";
     }).join("") : '<div class="empty">No Stay Alive accounts in orchestrator.json (vacation_accounts)' + (data.status ? "" : " (or no sync yet)") + ".</div>";
   }
