@@ -558,7 +558,7 @@
   const pad2 = (n) => String(n).padStart(2, "0");
   const localInput = (iso) => { const d = new Date(iso); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
   function shieldDownHtml(scope, name, sh) {
-    if (!sh || !sh.on) return "";
+    if (!sh) return "";
     const key = scope + "|" + name, known = "down" in sh;
     const set = overOf(scope, name).shield_down || "";
     const mode = ui.sdPick[key] ? "until" : set === "permanent" ? "permanent" : set ? "until" : "";
@@ -611,7 +611,7 @@
         shieldHtml(c.shield) +
       "</div>" +
       foldHtml("set:" + c.name, "Settings", "every " + iv + " h", '<div class="fgrid">' +
-        shieldDownHtml("clan", c.name, c.shield) +
+        shieldDownHtml("clan", c.name, c.shield || {}) +
         (c.clan_help !== undefined ? clanToggle(c, "clan_help", "Clan help", "Tap the clan-help hand (bottom right) when it shows, before the Gifts tabs") : "") +
         '<span class="field">Every <input type="number" min="0.25" max="48" step="0.25" value="' + attr(iv) + '" data-iv="' + attr(c.name) + '" style="width:72px"> h' +
           (ivHas ? (Number(c.interval_hours) === Number(over.interval_hours) ? "" : WAIT) + resetBtn("clan", c.name, "interval_hours") : "") + "</span>" +
@@ -906,7 +906,7 @@
         foldHtml("vac:" + v.name, "Settings", "", '<div class="fgrid">' +
           flag("open_gifts", "openGifts", "Open gifts", "Open the gifts at each login (claim all / open one by one). Off: the Gifts tabs aren't touched.") +
           flag("check_shield", "checkShield", "Peace Shield", "Check the Peace Shield at each login, and set one up again when none is active. Off: the shield isn't looked at.") +
-          (v.checkShield ? shieldDownHtml("vacation", v.name, v.shield) : "") +
+          (("check_shield" in over ? !!over.check_shield : file.check_shield === undefined ? true : !!file.check_shield) ? shieldDownHtml("vacation", v.name, v.shield || {}) : "") +
           flag("clan_help", "clanHelp", "Clan help", "Tap the clan-help hand (bottom right) at each login when it shows. Off: it isn't tapped.") +
           '<span class="field" title="Who gets this account\'s e-mails (several: separate with commas). Empty: the main address.">E-mails to <input type="text" data-vac-mail="' + attr(v.name) + '" value="' + attr(shown) + '" placeholder="' + attr(main ? "main: " + main : "main address") + '" style="width:240px"' + (mKnown ? "" : " disabled") + ">" +
             (mHas ? ((v.emailTo || "") === over.email_to ? "" : WAIT) + resetBtn("vacation", v.name, "email_to") : "") + "</span>" +
