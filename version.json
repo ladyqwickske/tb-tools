@@ -1,21 +1,21 @@
 {
-  "version": "2.0.0",
-  "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.0/TB-Tools-2.0.0.zip",
-  "release_notes": "TB-Tools 2.0: Troop training. The app puts your training captains and outfits on, trains what's missing for a list in the game's Barracks (troops and monsters, for one or more attacks), speeds it up and puts your captains back. Training comes with the paid Battle Calculator and All-In (cCc: 50% off) and needs premium on the game account; on the PC it works with the game's classic layout. Before you start: move your calculator to game accounts once, on tb-tools.ccc-hq.com/accounts.html (sign in, check the steps, press Move to accounts). Training and game accounts need it; until then the calculator works as before. Update all your devices to 2.0: older apps show the calculator read-only after the move. You can go back for 30 days. Training is brand new, so there may be bugs: if something goes wrong, press Share log and send the zip to support@ccc-hq.com or on Telegram to @ladyqwickske. Also new: game accounts in the Battle Calculator, a new look with a sidebar, a None button next to All, and Write to Battle Screen ready to use in Chrome mode without calibrating.",
-  "published_at": "2026-12-12",
+  "version": "2.0.5",
+  "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.5/TB-Tools-2.0.5.zip",
+  "release_notes": "TB-Tools 2.0.5: read your troops' Strength and Health from an attack report, and Leadership, Authority and Dominance from the march screen (classic layout). A list now belongs to one registration -- shared lists are split into one per registration (\"Push (Hero)\", \"Push (Hercules)\") and \"Copy to registration…\" copies one. The same registration and list on every tab. The highest tier can be changed in the list editor; Reverse can add extra troops at the highest level. Training stops when the silver cost goes up. Auto-Crypt: \"No crypts: try again later\", crypts found on a zoomed-out map, and out of epic or rare tar passes those crypts over instead of stopping.",
+  "published_at": "2026-12-19",
   "required": false,
   "android": {
-    "version": "2.0.4",
-    "version_code": 57,
-    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-android-2.0.4/TB-Tools-2.0.4.apk",
-    "release_notes": "TB Tools 2.0.4: crypting works again when the Play Store keeps a window open off screen; crypts are found again on a zoomed-out map; an empty Watchtower is no longer taken for a frozen game; training waits for the game to start instead of stopping with \"Warband Management didn't open\"; captains are found more reliably in the captain list. New: \"No crypts: try again later\" on the Auto-Crypt tab, with the minutes to wait and a maximum number of tries (0 = keep trying).",
-    "published_at": "2026-12-18",
+    "version": "2.0.5",
+    "version_code": 58,
+    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-android-2.0.5/TB-Tools-2.0.5.apk",
+    "release_notes": "TB Tools 2.0.5: a list now belongs to one registration -- lists shared by several registrations are split into one per registration (\"Push (Hero)\", \"Push (Hercules)\"), and \"Copy to registration…\" in the list editor copies a list to another one. Results, Reverse and the list editor all show the registration and list you picked. The account's highest tier can be changed in the list editor. The troops to train scroll in their own box, so all of them show.",
+    "published_at": "2026-12-19",
     "required": false
   },
   "mac": {
-    "version": "2.0.0",
-    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.0/TB-Tools-mac-2.0.0-arm64.zip",
-    "download_url_intel": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.0/TB-Tools-mac-2.0.0-x86_64.zip",
-    "published_at": "2026-12-12"
+    "version": "2.0.5",
+    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.5/TB-Tools-mac-2.0.5-arm64.zip",
+    "download_url_intel": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.5/TB-Tools-mac-2.0.5-x86_64.zip",
+    "published_at": "2026-12-19"
   }
 }
