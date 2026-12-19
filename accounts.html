@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Battle Calculator — Q's TB Tools</title>
-<meta name="description" content="The TB-Tools Battle Calculator with accounts: your game accounts, their registrations and shared lists." />
+<meta name="description" content="The TB-Tools Battle Calculator with accounts: your game accounts, their registrations and their lists." />
 <meta name="theme-color" content="#05060a" />
 <link rel="icon" href="tools-logo.png" />
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -46,8 +46,7 @@
     <div class="wiz-step">
       <h2>Your calculator with accounts</h2>
       <p style="margin:0">Your records become <strong>registrations</strong> under your <strong>game accounts</strong>
-        (Q, Q S7, …), and a list can be shared by several registrations of one account — each counting it with its own
-        stats and formula. Below is what we made of your records; change anything that isn't right, then move.
+        (Q, Q S7, …), and each list belongs to the registration of its record. Below is what we made of your records; change anything that isn't right, then move.
         Every list keeps exactly the same counts — that's checked before anything is saved; only an outdated list that can't is asked about.
         New to accounts? Read <a href="accounts-help.html">the accounts guide</a> first.</p>
       <div class="summary" id="wiz-summary" style="margin-top:10px"></div>
@@ -72,14 +71,6 @@
       <p class="hint" style="margin:0">These lists use a record that no longer exists, so they count nothing today.
         Put them under a registration to keep them — or leave them out.</p>
       <ul class="item-list" id="wiz-orphans" style="margin-top:8px"></ul>
-    </div>
-
-    <div class="wiz-step hidden" id="wiz-merges-step">
-      <h2>3. The same list for several registrations</h2>
-      <p class="hint" style="margin:0">These lists pick the same troops, each for another registration. Tick one to make
-        it a single shared list: a change to its troops then applies to all of them, while each registration keeps its
-        own formula. Optional.</p>
-      <ul class="item-list" id="wiz-merges" style="margin-top:8px"></ul>
     </div>
 
     <div class="wiz-step">
@@ -130,9 +121,10 @@
       </div>
     </div>
 
-    <!-- Lists: shared within the account -->
+    <!-- Lists: each of one registration (2026-12-19) -->
     <div id="panel-lists" role="tabpanel" class="hidden">
       <div class="toolbar">
+        <select id="list-reg" aria-label="Registration"></select>
         <select id="list-select" aria-label="List to edit"></select>
       </div>
       <p class="hint sent-by hidden" id="list-sent-by"></p>
@@ -140,10 +132,14 @@
         <input type="text" id="list-name" maxlength="80" autocomplete="off" placeholder="e.g. Monsters push" />
       </label>
 
-      <div class="section-title"><span>Used by</span></div>
-      <p class="hint" style="margin-top:0">Tick the registrations that use this list. Each counts it with its own stats —
-        and its own formula unless you pick one here.</p>
+      <div class="section-title"><span>Formula</span></div>
+      <p class="hint" style="margin-top:0">The list counts with its registration's stats — and its formula unless you pick one here.</p>
       <table class="use-table" id="list-uses"></table>
+      <div class="toolbar hidden" id="list-copy-box">
+        <span class="hint" style="margin:0">Copy this list to</span>
+        <select id="list-copy-to" aria-label="Registration to copy the list to"></select>
+        <button class="btn ghost small" id="list-copy" type="button">Copy</button>
+      </div>
 
       <div class="section-title"><span>Tiers to stack</span></div>
       <p class="hint" style="margin-top:0">From the account's highest tier. Leave "Account's" to follow the account.</p>
@@ -474,10 +470,9 @@
   function renderWizard() {
     const d = wiz.data;
     const nLists = Object.keys(d.lists).length;
-    const shared = Object.values(d.lists).filter((l) => l.used_by.length > 1).length;
     $("wiz-summary").innerHTML = `<span><b>${Object.keys(d.accounts).length}</b> account(s)</span>` +
       `<span><b>${Object.keys(d.registrations).length}</b> registration(s)</span>` +
-      `<span><b>${nLists}</b> list(s)${shared ? `, ${shared} shared` : ""}</span>`;
+      `<span><b>${nLists}</b> list(s)</span>`;
 
     const devices = wiz.devices || [];
     $("wiz-devices-step").classList.toggle("hidden", !devices.length);
@@ -520,17 +515,6 @@
       `<li><span class="grow">${esc(n)}</span><select data-orphan="${esc(n)}" style="width:auto">` +
       `<option value="">Leave it out</option>${recordOptions}</select></li>`).join("");
     document.querySelectorAll("[data-orphan]").forEach((sel) => { sel.value = (wizPlan.orphans || {})[sel.dataset.orphan] || ""; });
-
-    // Merges: chosen ones (in the plan) and offered ones.
-    const chosen = (wizPlan.merges || []).map((names) => ({ names, on: true }));
-    const offered = (wiz.merge_candidates || []).map((c) => ({ names: c.classic_lists, on: false, name: c.name }));
-    const merges = [...chosen, ...offered];
-    $("wiz-merges-step").classList.toggle("hidden", !merges.length);
-    $("wiz-merges").innerHTML = merges.map((m, i) =>
-      `<li><label class="grow" style="display:flex;gap:8px;align-items:baseline;cursor:pointer">` +
-      `<input type="checkbox" data-merge="${i}"${m.on ? " checked" : ""} />` +
-      `<span>${esc(m.names.join("  +  "))}${m.name ? `<span class="sub">as “${esc(m.name)}”</span>` : ""}</span></label></li>`).join("");
-    $("wiz-merges").dataset.merges = JSON.stringify(merges.map((m) => m.names));
 
     // The check. A list that can't count as before (it counted a tier above
     // its account's highest -- usually an outdated list, 2026-12-01): count
@@ -605,12 +589,6 @@
     if (n === undefined) return;
     wizPlan.orphans = wizPlan.orphans || {};
     if (e.target.value) wizPlan.orphans[n] = e.target.value; else delete wizPlan.orphans[n];
-    resuggest();
-  });
-  $("wiz-merges").addEventListener("change", (e) => {
-    if (e.target.dataset.merge === undefined) return;
-    const all = JSON.parse($("wiz-merges").dataset.merges || "[]");
-    wizPlan.merges = [...document.querySelectorAll("[data-merge]")].filter((b) => b.checked).map((b) => all[Number(b.dataset.merge)]);
     resuggest();
   });
   $("wiz-move").addEventListener("click", async () => {

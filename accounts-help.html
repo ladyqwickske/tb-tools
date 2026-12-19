@@ -348,7 +348,7 @@
 <section class="hero">
   <p class="eyebrow">Battle Calculator</p>
   <h1>Game accounts, registrations and lists</h1>
-  <p class="tagline">The Battle Calculator now keeps your records and lists under your game accounts. A list can be shared by several captain line-ups, and your troop levels are set once per account. Here's what changes, how to move your records and lists (it takes a few minutes), and how to use it on the website, your phone and your PC.</p>
+  <p class="tagline">The Battle Calculator now keeps your records and lists under your game accounts. Each captain line-up has its own lists, and your troop levels are set once per account. Here's what changes, how to move your records and lists (it takes a few minutes), and how to use it on the website, your phone and your PC.</p>
 </section>
 
 <nav class="toc" aria-label="Guide sections">
@@ -357,8 +357,7 @@
   <a href="#move">1. Move</a>
   <a href="#accounts">2. Game accounts</a>
   <a href="#orphans">3. Lists without a record</a>
-  <a href="#shared">4. Shared lists</a>
-  <a href="#check">5. Check and move</a>
+  <a href="#check">4. Check and move</a>
   <a href="#use">Using it</a>
   <a href="#apps">In the apps</a>
   <a href="#undo">Going back</a>
@@ -373,13 +372,14 @@
     <ul class="levels">
       <li><b>Game account</b>One per Total Battle account you play, for example <em>Q S7</em>. It holds your <strong>troop levels</strong> (your highest tier per troop type) and the <strong>tiers to stack</strong>. Set them once and every registration and list of the account uses them.</li>
       <li><b>Registration</b>Your stats for one captain or combination of captains, for example <em>Hero</em> or <em>Helen + Farhad</em>: Leadership, Authority, Dominance, the troops' Strength and Health, and the <strong>formula</strong> its lists use.</li>
-      <li><b>List</b>The troops to use. A list belongs to the account and can be <strong>used by several registrations</strong>. Each one counts it with its own stats and formula. Change the list's troops once and every registration that uses it follows.</li>
+      <li><b>List</b>The troops to use. A list belongs to <strong>one registration</strong> and counts with its stats and formula. Need the same list for other captains? <strong>Copy to registration</strong> makes a copy for them, which you can then change on its own.</li>
     </ul>
     <div class="example">Q S7                      ← game account: troop levels, tiers to stack
 ├─ Hero                   ← registration: stats, formula
-├─ Helen + Farhad         ← registration
-└─ Lists: Push, Lean      ← each used by Hero, Helen + Farhad or both</div>
-    <p>A list can still differ per registration where it matters: a registration can use the list with <strong>its own formula</strong>, and with <strong>Mercenaries on or off</strong>. A list can also set its own tiers to stack instead of the account's.</p>
+│  └─ Lists: Push, Lean   ← Hero's lists
+└─ Helen + Farhad         ← registration
+   └─ Lists: Push         ← its own (a copy of Hero's Push)</div>
+    <p>A list can use <strong>its own formula</strong> instead of its registration's, set <strong>Mercenaries</strong> on or off, and set its own tiers to stack instead of the account's.</p>
   </article>
 
   <article class="step-card" id="before">
@@ -414,14 +414,8 @@
     <p>Only shown when you have them: lists whose record was deleted, so they count nothing today. Pick a registration to keep one under it, or leave it out to drop it.</p>
   </article>
 
-  <article class="step-card" id="shared">
-    <div class="step-head"><span class="step-num">4</span><h2>The same list for several registrations</h2></div>
-    <p>Only shown when it applies: lists that pick the same troops, each made for another record. You probably made a copy of a list for each captain line-up. Tick one to turn the copies into <strong>one shared list</strong>: from then on, a change to its troops applies to all of them, while each registration keeps its own formula.</p>
-    <p>This is optional. Leave them unticked and they stay separate lists, each used by one registration.</p>
-  </article>
-
   <article class="step-card" id="check">
-    <div class="step-head"><span class="step-num">5</span><h2>Check and move</h2></div>
+    <div class="step-head"><span class="step-num">4</span><h2>Check and move</h2></div>
     <p>The <strong>Check</strong> step compares every list's counts before and after. When they're all the same, press <strong>Move to accounts</strong>.</p>
     <p>A list that used a higher tier than its account has now (often an old list, from before you chose the account's levels) can't keep its counts. The check lists it, and you choose:</p>
     <ul>
@@ -437,16 +431,15 @@
     <p>At the top is the <strong>game account</strong> you're working on: pick another one there, or press <strong>+ New</strong> to add one. Below it are the tabs:</p>
     <ul>
       <li><strong>Results</strong>: pick a registration, then one of its lists, to see the troop counts and the battle order. <strong>Send to member…</strong> puts a list into another member's calculator.</li>
-      <li><strong>Lists</strong>: the account's lists. Under <strong>Used by</strong>, tick the registrations that use the list. For each one you can pick a <strong>formula</strong> (or keep the registration's own) and set <strong>Mercenaries</strong> to on, off or "the list's". Below that are the tiers to stack ("Account's" follows the account) and the troops to use.</li>
+      <li><strong>Lists</strong>: pick a registration, then one of its lists (or <strong>+ New list</strong>). You can pick a <strong>formula</strong> for the list (or keep the registration's own) and set <strong>Mercenaries</strong> to on, off or "the list's". Below that are the tiers to stack ("Account's" follows the account) and the troops to use. <strong>Copy this list to</strong> makes a copy for another registration.</li>
       <li><strong>Registrations</strong>: a registration's name, the formula for its lists, its capacity and troop stats. <strong>Standard</strong> fills in all troops from the Monster values. Under <strong>Its lists</strong> you see the lists it uses and can start a new one.</li>
       <li><strong>Account</strong>: the account's name, its troop levels and tiers to stack, and the registration shown first.</li>
       <li><strong>Reverse</strong>: troop counts per G level from a registration's Leadership.</li>
     </ul>
     <h3>Common tasks</h3>
     <ul>
-      <li><strong>New captains:</strong> on <strong>Registrations</strong>, make a new registration with their stats, then tick it under <strong>Used by</strong> on the lists it should use. No need to copy any list.</li>
-      <li><strong>One list, two formulas:</strong> on <strong>Lists</strong>, choose the other formula next to the registration under <strong>Used by</strong>.</li>
-      <li><strong>The same list with and without Mercenaries:</strong> set Mercenaries to <strong>Off</strong> on the list, and to <strong>On</strong> next to the registration that should use them (or the other way round).</li>
+      <li><strong>New captains:</strong> on <strong>Registrations</strong>, make a new registration with their stats. Then on <strong>Lists</strong>, open a list of other captains and use <strong>Copy this list to</strong> to give the new registration the same list.</li>
+      <li><strong>Another formula for a list:</strong> on <strong>Lists</strong>, pick it on the list. Its registration keeps its own formula for its other lists.</li>
       <li><strong>Your troops levelled up:</strong> change the troop levels once on <strong>Account</strong>. Every list of the account follows.</li>
     </ul>
   </article>
@@ -462,7 +455,7 @@
     <h3>PC</h3>
     <ul>
       <li>A <strong>Game account</strong> bar sits above the calculator's tabs, to pick, add, rename or delete an account.</li>
-      <li><strong>Setup</strong> edits a registration (with its formula) and the account's troop levels. <strong>Create a List</strong> edits a shared list, with <strong>Used by</strong> for its registrations. Results, Batting Order, Reverse and Write to Battle Screen work as before.</li>
+      <li><strong>Setup</strong> edits a registration (with its formula) and the account's troop levels. <strong>Create a List</strong> edits a list of the registration picked above it, and has <strong>Copy to registration…</strong>. Results, Batting Order, Reverse and Write to Battle Screen work as before.</li>
       <li>With the paid Battle Calculator, <strong>Training…</strong> on the account bar sets the same training captains and outfits as on your phone.</li>
     </ul>
     <div class="note-box"><strong>Everything stays in sync.</strong> A change on the website, your phone or your PC shows up on the others the next time they sync, by account, registration and list. When the same thing was changed in two places, the latest change wins.</div>
@@ -470,7 +463,7 @@
 
   <article class="step-card" id="undo">
     <div class="step-head"><h2>Going back</h2></div>
-    <p>For 30 days after the move, the <strong>Account</strong> tab on the website has <strong>Go back to the classic setup</strong>. Your records and lists come back <strong>as they are at that moment</strong>, so changes you made after the move are kept. A shared list comes back as one list per registration, and the game accounts are gone.</p>
+    <p>For 30 days after the move, the <strong>Account</strong> tab on the website has <strong>Go back to the classic setup</strong>. Your records and lists come back <strong>as they are at that moment</strong>, so changes you made after the move are kept. Each list comes back as a list of its registration's record, and the game accounts are gone.</p>
     <div class="warn-box"><strong>After 30 days</strong> going back isn't offered any more. Try your phone and PC within that time.</div>
   </article>
 

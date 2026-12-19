@@ -3,9 +3,10 @@
  *
  * Game accounts hold the troop levels and the tiers to stack; under an
  * account, registrations hold the stats (one per captain or captain
- * combination) and its default formula; lists are shared within an account
- * and used by one or more of its registrations, each with its own formula
- * unless the list sets one for it (ACCOUNTS_MODEL_SPEC.md). Counts come from
+ * combination) and its default formula; each list belongs to one
+ * registration (2026-12-19: lists shared by registrations were confusing;
+ * "Copy to registration" makes a copy for another one) and counts with the
+ * registration's formula unless it sets its own (ACCOUNTS_MODEL_SPEC.md). Counts come from
  * the Worker (/calc/v3/...). Troop training settings live in the apps only:
  * this page never sees or changes them.
  *
@@ -131,7 +132,13 @@ function selectTab(which) {
   document.querySelectorAll(".tabs:not(.small) .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === which)));
   for (const p of ["results", "lists", "regs", "account", "reverse"]) $(`panel-${p}`).classList.toggle("hidden", p !== which);
   store(KEY_TAB, which);
-  if (which === "lists") { fillListOptions(); schedulePreview(); }
+  if (which === "lists") {
+    // Another registration chosen elsewhere: its lists (a list is one registration's).
+    const shown = data.lists[$("list-select").value];
+    if ($("list-reg").value !== listRegId() || (shown && listOwner(shown) !== listRegId())) renderListSelect();
+    else fillListOptions();
+    schedulePreview();
+  }
 }
 
 function buildStaticForms() {
@@ -294,9 +301,8 @@ function loadReg(id) {
     const lists = listsUsedBy(reg.id);
     $("reg-lists").innerHTML = lists.length ? lists.map((l) => {
       const u = l.used_by.find((x) => x.registration === reg.id);
-      const others = l.used_by.length - 1;
       return `<li><span class="grow">${esc(l.name)}<span class="sub">${esc(shortFormula(formulaOf(u.formula || reg.formula)))}` +
-        `${u.formula ? " (this list's own)" : ""}${others ? ` · shared with ${others} other registration(s)` : ""}</span></span>` +
+        `${u.formula ? " (this list's own)" : ""}</span></span>` +
         `<button class="btn ghost small" data-show-list="${esc(l.id)}">Results</button>` +
         `<button class="btn ghost small" data-edit-list="${esc(l.id)}">Edit</button></li>`;
     }).join("") : `<li><span class="grow hint" style="margin:0">No lists yet.</span></li>`;
@@ -366,8 +372,7 @@ async function deleteReg() {
   const reg = data.registrations[$("reg-select").value];
   if (!reg) return;
   const lists = listsUsedBy(reg.id);
-  const alone = lists.filter((l) => l.used_by.length === 1);
-  const extra = lists.length ? `\n\n${lists.length} list(s) use it; ${alone.length ? `${alone.length} of them only this one and will be deleted too: ${alone.map((l) => l.name).join(", ")}` : "they stay for their other registrations"}.` : "";
+  const extra = lists.length ? `\n\nIts lists are deleted too: ${lists.map((l) => l.name).join(", ")}.` : "";
   if (!confirm(`Delete the registration "${reg.name}"? This can't be undone.${extra}`)) return;
   await save((d) => {
     delete d.registrations[reg.id];
@@ -384,54 +389,62 @@ async function deleteReg() {
 // ── Lists tab ────────────────────────────────────────────────────
 let selectedKeys = new Set();
 
+// A list belongs to one registration (2026-12-19): the Lists tab shows the
+// lists of the registration picked above them -- the one every tab is on.
+function listRegId() {
+  const regs = regsOf(curAccount);
+  if (curReg && regs.some((r) => r.id === curReg)) return curReg;
+  const acc = data.accounts[curAccount];
+  const last = data.last && data.last.registration;
+  return (regs.find((r) => r.id === last) || regs.find((r) => acc && r.id === acc.default_registration) || regs[0] || {}).id || "";
+}
+const listOwner = (l) => (l && l.used_by[0] ? l.used_by[0].registration : "");
+
 function renderListSelect() {
   const prev = (curList && data.lists[curList]) ? curList : $("list-select").value;
-  const { lists, mine, reg } = fillListOptions();
-  $("list-select").value = lists.some((l) => l.id === prev) ? prev : (prev === NEW || !lists.length ? NEW : (mine[0] || lists[0]).id);
-  loadList($("list-select").value, reg ? reg.id : undefined);
+  const { mine } = fillListOptions();
+  $("list-select").value = mine.some((l) => l.id === prev) ? prev
+    : (prev === NEW || !mine.length ? NEW : (mine.find((l) => l.id === data.last.list) || mine[0]).id);
+  loadList($("list-select").value);
 }
 
-// The list picker's choices: the current registration's lists, the account's
-// others apart (2026-12-06, the user: the other lists in the picker were
-// confusing). Keeps what's picked; the form isn't reloaded.
+// The pickers: the account's registrations, and the lists of the one picked.
+// Keeps what's picked; the form isn't reloaded.
 function fillListOptions() {
   const keep = $("list-select").value;
-  const lists = listsOf(curAccount);
-  const opt = (l) => `<option value="${esc(l.id)}">${esc(l.name)}${l.used_by.length > 1 ? ` (${l.used_by.length} registrations)` : ""}</option>`;
-  const reg = curReg && data.registrations[curReg];
-  const mine = reg ? lists.filter((l) => usedBy(l.id, reg.id)) : lists;
-  const others = reg ? lists.filter((l) => !usedBy(l.id, reg.id)) : [];
-  $("list-select").innerHTML = (curAccount ? `<option value="${NEW}">+ New list</option>` : "") +
-    (reg ? `<optgroup label="${esc(reg.name)}'s lists">${mine.length ? mine.map(opt).join("") : `<option disabled>(none yet)</option>`}</optgroup>`
-         : mine.map(opt).join("")) +
-    (others.length ? `<optgroup label="Other lists on this account">${others.map(opt).join("")}</optgroup>` : "");
-  if (keep) $("list-select").value = keep;
-  return { lists, mine, reg };
+  const regId = listRegId();
+  const reg = data.registrations[regId];
+  $("list-reg").innerHTML = regsOf(curAccount).map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
+  $("list-reg").value = regId;
+  const mine = regId ? listsUsedBy(regId) : [];
+  $("list-select").innerHTML = (curAccount && reg ? `<option value="${NEW}">+ New list</option>` : "") +
+    mine.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
+  if (keep && mine.some((l) => l.id === keep)) $("list-select").value = keep;
+  return { mine, reg };
 }
 
-function loadList(id, forReg) {
+function loadList(id) {
   const list = data.lists[id];
-  if (list) curList = list.id;
+  if (list) {
+    curList = list.id;
+    if (listOwner(list) && listOwner(list) !== curReg) { curReg = listOwner(list); fillListOptions(); $("list-select").value = list.id; }
+  }
   const acc = data.accounts[curAccount];
   $("list-name").value = list ? list.name : "";
   selectedKeys = new Set(list ? list.selected_kinds : []);
   $("list-mercs").checked = list ? list.mercenaries !== false : false;
   $("list-siege").checked = list ? !!list.siege : false;
-  const regs = regsOf(curAccount);
-  const uses = new Map((list ? list.used_by : (forReg ? [{ registration: forReg }] : (regs[0] ? [{ registration: regs[0].id }] : [])))
-    .map((u) => [u.registration, u]));
-  $("list-uses").innerHTML = regs.length ? `<thead><tr><th>Registration</th><th>Formula</th><th>Mercenaries</th></tr></thead><tbody>` +
-    regs.map((r) => {
-      const u = uses.get(r.id);
-      const merc = u && typeof u.mercenaries === "boolean" ? (u.mercenaries ? "on" : "off") : "";
-      return `<tr data-reg="${esc(r.id)}"><td><label><input type="checkbox" data-use${u ? " checked" : ""} /> ${esc(r.name)}</label></td>` +
-        `<td><select data-formula>${formulaOptions(u && u.formula, `Registration's (${shortFormula(formulaOf(r.formula))})`)}</select></td>` +
-        `<td><select data-mercs><option value="">The list's</option><option value="on">On</option><option value="off">Off</option></select></td></tr>`;
-    }).join("") + `</tbody>` : `<tbody><tr><td>Add a registration first.</td></tr></tbody>`;
-  document.querySelectorAll("#list-uses tr[data-reg]").forEach((tr) => {
-    const u = uses.get(tr.dataset.reg);
-    tr.querySelector("[data-mercs]").value = u && typeof u.mercenaries === "boolean" ? (u.mercenaries ? "on" : "off") : "";
-  });
+  const reg = data.registrations[list ? listOwner(list) : listRegId()];
+  const u = (list && list.used_by[0]) || {};
+  $("list-uses").innerHTML = reg ? `<thead><tr><th>Formula</th><th>Mercenaries</th></tr></thead><tbody>` +
+    `<tr data-reg="${esc(reg.id)}"><td><select data-formula>${formulaOptions(u.formula, `Registration's (${shortFormula(formulaOf(reg.formula))})`)}</select></td>` +
+    `<td><select data-mercs><option value="">The list's</option><option value="on">On</option><option value="off">Off</option></select></td></tr></tbody>`
+    : `<tbody><tr><td>Add a registration first.</td></tr></tbody>`;
+  const mercSel = document.querySelector("#list-uses [data-mercs]");
+  if (mercSel) mercSel.value = typeof u.mercenaries === "boolean" ? (u.mercenaries ? "on" : "off") : "";
+  const others = regsOf(curAccount).filter((r) => !reg || r.id !== reg.id);
+  $("list-copy-box").classList.toggle("hidden", !list || !others.length);
+  $("list-copy-to").innerHTML = others.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
   $("list-stack").innerHTML = `<span></span><span class="head">Tiers to stack</span><span class="head">From</span>` +
     stackGroups().map((g) => {
       const accStack = acc && Number.isInteger(acc.stack[g]) ? `${acc.stack[g]}` : "all tiers";
@@ -489,7 +502,7 @@ function draftList() {
   const prev = data.lists[id] || {};
   const stack = {};
   for (const g of stackGroups()) if ($(`list-stack-${g}`).value !== "") stack[g] = Number($(`list-stack-${g}`).value);
-  const used_by = [...document.querySelectorAll("#list-uses tr[data-reg]")].filter((tr) => tr.querySelector("[data-use]").checked).map((tr) => {
+  const used_by = [...document.querySelectorAll("#list-uses tr[data-reg]")].slice(0, 1).map((tr) => {
     const u = { registration: tr.dataset.reg };
     const f = tr.querySelector("[data-formula]").value;
     if (f) u.formula = f;
@@ -515,7 +528,7 @@ async function runPreview() {
   const usage = list && list.used_by[0];
   const reg = usage && data.registrations[usage.registration];
   if (!reg || !list.selected_kinds.length) {
-    el.innerHTML = `<p class="hint">${reg ? "Select troops to see their counts." : "Tick a registration above to see counts."}</p>`;
+    el.innerHTML = `<p class="hint">${reg ? "Select troops to see their counts." : "Add a registration to see counts."}</p>`;
     return;
   }
   const seq = ++previewSeq;
@@ -540,13 +553,14 @@ async function runPreview() {
 async function saveList() {
   const list = draftList();
   if (!list.name) return appMessage("Enter a list name.", "error");
-  const clash = listsOf(curAccount).find((l) => l.name.toLowerCase() === list.name.toLowerCase() && l.id !== list.id);
-  if (clash) return appMessage(`This account already has a list called <strong>${esc(list.name)}</strong>.`, "error");
+  if (!list.used_by.length) return appMessage("Add a registration first.", "error");
+  // Names: unique per registration (2026-12-19).
+  const regId = list.used_by[0].registration;
+  const clash = listsUsedBy(regId).find((l) => l.name.toLowerCase() === list.name.toLowerCase() && l.id !== list.id);
+  if (clash) return appMessage(`<strong>${esc(data.registrations[regId].name)}</strong> already has a list called <strong>${esc(list.name)}</strong>.`, "error");
   if (!list.selected_kinds.length) return appMessage("Select at least one troop to use.", "error");
-  if (!list.used_by.length && !confirm("No registration uses this list, so it shows no counts. Save anyway?")) return;
-  const shared = list.used_by.length > 1 && data.lists[list.id];
   const ok = await save((d) => { d.lists[list.id] = list; d.last.list = list.id; },
-    `List <strong>${esc(list.name)}</strong> saved${shared ? ` — for ${list.used_by.length} registrations` : ""}.`);
+    `List <strong>${esc(list.name)}</strong> saved.`);
   if (ok) {
     $("list-select").value = list.id;
     if (list.used_by[0]) showResults(list.id, list.used_by[0].registration);
@@ -555,14 +569,37 @@ async function saveList() {
 
 async function deleteList() {
   const list = data.lists[$("list-select").value];
-  if (!list || !confirm(`Delete the list "${list.name}"${list.used_by.length > 1 ? ` (used by ${list.used_by.length} registrations)` : ""}? This can't be undone.`)) return;
+  const reg = data.registrations[listOwner(list)];
+  if (!list || !confirm(`Delete the list "${list.name}"${reg ? ` of ${reg.name}` : ""}? This can't be undone.`)) return;
   await save((d) => { delete d.lists[list.id]; }, `List <strong>${esc(list.name)}</strong> deleted.`);
+}
+
+// Copy to registration: the list as saved, as a new list of another
+// registration -- the same name, numbered when that one has a list of it.
+async function copyList() {
+  const list = data.lists[$("list-select").value];
+  const target = data.registrations[$("list-copy-to").value];
+  if (!list || !target) return;
+  const taken = new Set(listsUsedBy(target.id).map((l) => l.name.toLowerCase()));
+  let name = list.name;
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${list.name.slice(0, 74)} (${n})`;
+  const usage = { ...(list.used_by[0] || {}), registration: target.id };
+  if (usage.formula && usage.formula === target.formula) delete usage.formula;
+  const { updated_at, sent_by, ...rest } = list;
+  const copy = { ...rest, id: newId("list"), name, used_by: [usage] };
+  const ok = await save((d) => { d.lists[copy.id] = copy; d.last.list = copy.id; d.last.registration = target.id; },
+    `Copied as <strong>${esc(name)}</strong> for <strong>${esc(target.name)}</strong>.`);
+  if (ok) { curReg = target.id; curList = copy.id; renderListSelect(); }
 }
 
 function editList(id, forReg) {
   if (!data.lists[id] && id !== NEW) return;
+  if (data.lists[id]) curReg = listOwner(data.lists[id]) || curReg;
+  else if (forReg) curReg = forReg;
+  curList = id === NEW ? "" : id;
+  fillListOptions();
   $("list-select").value = id;
-  loadList(id, forReg);
+  loadList(id);
   selectTab("lists");
 }
 
@@ -622,10 +659,9 @@ function renderResults(listId, regId) {
   curList = list.id;
   const out = output(list.id, reg.id) || {};
   const usage = list.used_by.find((u) => u.registration === reg.id) || {};
-  const others = list.used_by.filter((u) => u.registration !== reg.id).map((u) => (data.registrations[u.registration] || {}).name).filter(Boolean);
   $("results-troops").innerHTML = troopsHtml(out) +
     `<p class="meta">${esc(reg.name)} · ${esc(shortFormula(formulaOf(usage.formula || reg.formula)))}` +
-    `${usage.formula ? " (this list's own)" : ""}${others.length ? `<br>Shared with: ${esc(others.join(", "))}` : ""}` +
+    `${usage.formula ? " (this list's own)" : ""}` +
     `${list.sent_by ? `<br><span class="sent-by">${esc(sentByText(list.sent_by))}</span>` : ""}</p>`;
   $("results-order").innerHTML = orderHtml(out);
   $("results-send").classList.toggle("hidden", !(canSend && !ADMIN_USER));
@@ -776,7 +812,9 @@ $("reg-save").addEventListener("click", saveReg);
 $("reg-delete").addEventListener("click", deleteReg);
 $("reg-standard").addEventListener("click", fillStandard);
 $("reg-new-list").addEventListener("click", () => editList(NEW, $("reg-select").value));
-$("list-select").addEventListener("change", (e) => loadList(e.target.value));
+$("list-select").addEventListener("change", (e) => { curList = e.target.value === NEW ? "" : e.target.value; loadList(e.target.value); });
+$("list-reg").addEventListener("change", (e) => { curReg = e.target.value; curList = ""; renderListSelect(); });
+$("list-copy").addEventListener("click", copyList);
 $("list-stack").addEventListener("change", () => { applyRows(); schedulePreview(); });
 $("list-uses").addEventListener("change", schedulePreview);
 $("list-mercs").addEventListener("change", schedulePreview);
