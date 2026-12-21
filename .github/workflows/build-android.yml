@@ -106,6 +106,14 @@ jobs:
         with:
           python-version: "3.10"
 
+      # 2026-12-21: a line only Python 3.12+ reads (quotes inside an f-string)
+      # built fine -- Chaquopy ships a file it can't compile as it is -- and
+      # training stopped on the phone at once. Every engine file has to compile
+      # on the phone's Python first.
+      - name: Check the engine's Python compiles on the phone's Python
+        working-directory: src
+        run: python -m compileall -q tb_autocrypt
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.3"
