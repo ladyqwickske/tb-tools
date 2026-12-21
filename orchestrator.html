@@ -68,11 +68,12 @@
   .btn.small { padding: 4px 8px; font-size: 0.64rem; }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn .q { color: var(--gold-bright); }
-  input[type="text"], input[type="email"], input[type="number"], select {
+  input[type="text"], input[type="email"], input[type="number"], input[type="datetime-local"], select {
     padding: 4px 8px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink);
     font-family: var(--body); font-size: 0.9rem; }
   input:focus, select:focus { outline: none; border-color: var(--gold-dim); }
   input:disabled, select:disabled { opacity: 0.5; }
+  input[type="datetime-local"] { color-scheme: dark; }
   .reset { background: none; border: none; color: var(--gold); cursor: pointer; padding: 0 3px; font-size: 0.95rem; line-height: 1; opacity: 0.55; }
   .reset:hover, .reset:focus-visible { color: var(--gold-bright); opacity: 1; }
   .wait { font-size: 0.75rem; cursor: help; }
@@ -188,7 +189,7 @@
   .fgrid > .toggle > .switch { order: 2; }
   .fgrid > .toggle > .wait, .fgrid > .toggle > .reset { order: 3; }
   .fgrid > .toggle > .note { order: 4; }
-  .fgrid > .field select, .fgrid > .field input[type="text"] { width: 240px; max-width: 100%; }
+  .fgrid > .field select, .fgrid > .field input[type="text"], .fgrid > .field input[type="datetime-local"] { width: 240px; max-width: 100%; box-sizing: border-box; }
   .fgrid > .field input[type="text"] { width: 240px !important; }
   .statusline { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--panel-line); }
   .actionrow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
@@ -209,7 +210,7 @@
     .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fgrid { --lab: 96px; }
     .fgrid > .field, .fgrid > .toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-    .fgrid > .field select, .fgrid > .field input[type="text"] { width: 100% !important; }
+    .fgrid > .field select, .fgrid > .field input[type="text"], .fgrid > .field input[type="datetime-local"] { width: 100% !important; }
     .log-row { grid-template-columns: 1fr; }
   }
 </style>
@@ -569,8 +570,8 @@
       ? "Lower the Peace Shield on purpose (e.g. for an event): the PC leaves it down and doesn't even look at it. Until a time: afterwards it checks it at once and puts it back up (buy + activate). Until further notice: until you set it back to kept up — then it checks it at once (a clan: a run now; a Stay Alive account: a login now) and puts it back up. Lower the shield in the game yourself."
       : "Update the chesttracker on the PC to set this here") + '">Shield <select data-sdown="' + attr(key) + '"' + (known ? "" : " disabled") + ">" +
       opt("", "kept up") + opt("until", "lowered until…") + opt("permanent", "lowered until further notice") + "</select>" +
-      (mode === "until" ? '<input type="datetime-local" data-sdown-until="' + attr(key) + '" min="' + attr(minIso) + '" value="' + attr(set && set !== "permanent" ? localInput(set) : "") + '">' : "") +
-      (waiting ? WAIT : "") + "</span>";
+      (waiting ? WAIT : "") + "</span>" +
+      (mode === "until" ? '<span class="field" title="When the shield goes back up: the PC then checks it at once and buys and activates a new one when needed.">Back up at <input type="datetime-local" data-sdown-until="' + attr(key) + '" min="' + attr(minIso) + '" value="' + attr(set && set !== "permanent" ? localInput(set) : "") + '"></span>' : "");
   }
 
   function clanFlag(c, f) {
