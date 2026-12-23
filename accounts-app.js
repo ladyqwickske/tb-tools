@@ -24,6 +24,8 @@ const listsUsedBy = (regId) => Object.values(data.lists).filter((l) => l.used_by
 const formulaOf = (id) => catalog.formulas.find((f) => f.id === id) || catalog.formulas[0];
 const shortFormula = (f) => String((f && f.label) || "").split(" (")[0];
 const MERC_KEY = () => catalog.merc_stats_key || "mercenary";
+// A manual list (2026-12-23): counts typed in the PC or Android app, no formula.
+const isManual = (l) => !!(l && l.counts);
 const output = (listId, regId) => outputs.find((o) => o.list_id === listId && o.registration_id === regId);
 
 function troopLabel(kind, tier) {
@@ -301,8 +303,8 @@ function loadReg(id) {
     const lists = listsUsedBy(reg.id);
     $("reg-lists").innerHTML = lists.length ? lists.map((l) => {
       const u = l.used_by.find((x) => x.registration === reg.id);
-      return `<li><span class="grow">${esc(l.name)}<span class="sub">${esc(shortFormula(formulaOf(u.formula || reg.formula)))}` +
-        `${u.formula ? " (this list's own)" : ""}</span></span>` +
+      return `<li><span class="grow">${esc(l.name)}<span class="sub">${isManual(l) ? "Manual" : esc(shortFormula(formulaOf(u.formula || reg.formula)))}` +
+        `${u.formula && !isManual(l) ? " (this list's own)" : ""}</span></span>` +
         `<button class="btn ghost small" data-show-list="${esc(l.id)}">Results</button>` +
         `<button class="btn ghost small" data-edit-list="${esc(l.id)}">Edit</button></li>`;
     }).join("") : `<li><span class="grow hint" style="margin:0">No lists yet.</span></li>`;
@@ -458,6 +460,9 @@ function loadList(id) {
   $("list-delete").classList.toggle("hidden", !list);
   $("list-sent-by").textContent = list && list.sent_by ? sentByText(list.sent_by) : "";
   $("list-sent-by").classList.toggle("hidden", !(list && list.sent_by));
+  // A manual list: its counts are changed in the apps; here its name, copying and deleting it.
+  $("list-manual").classList.toggle("hidden", !isManual(list));
+  for (const id of ["list-uses", "list-formula-part"]) $(id).classList.toggle("hidden", isManual(list));
   applyRows();
   schedulePreview();
 }
@@ -527,7 +532,7 @@ async function runPreview() {
   const list = data.accounts[curAccount] ? draftList() : null;
   const usage = list && list.used_by[0];
   const reg = usage && data.registrations[usage.registration];
-  if (!reg || !list.selected_kinds.length) {
+  if (!reg || (!list.selected_kinds.length && !isManual(list))) {
     el.innerHTML = `<p class="hint">${reg ? "Select troops to see their counts." : "Add a registration to see counts."}</p>`;
     return;
   }
@@ -558,7 +563,7 @@ async function saveList() {
   const regId = list.used_by[0].registration;
   const clash = listsUsedBy(regId).find((l) => l.name.toLowerCase() === list.name.toLowerCase() && l.id !== list.id);
   if (clash) return appMessage(`<strong>${esc(data.registrations[regId].name)}</strong> already has a list called <strong>${esc(list.name)}</strong>.`, "error");
-  if (!list.selected_kinds.length) return appMessage("Select at least one troop to use.", "error");
+  if (!list.selected_kinds.length && !isManual(list)) return appMessage("Select at least one troop to use.", "error");
   const ok = await save((d) => { d.lists[list.id] = list; d.last.list = list.id; },
     `List <strong>${esc(list.name)}</strong> saved.`);
   if (ok) {
@@ -660,8 +665,8 @@ function renderResults(listId, regId) {
   const out = output(list.id, reg.id) || {};
   const usage = list.used_by.find((u) => u.registration === reg.id) || {};
   $("results-troops").innerHTML = troopsHtml(out) +
-    `<p class="meta">${esc(reg.name)} · ${esc(shortFormula(formulaOf(usage.formula || reg.formula)))}` +
-    `${usage.formula ? " (this list's own)" : ""}` +
+    `<p class="meta">${esc(reg.name)} · ${isManual(list) ? "Manual" : esc(shortFormula(formulaOf(usage.formula || reg.formula)))}` +
+    `${usage.formula && !isManual(list) ? " (this list's own)" : ""}` +
     `${list.sent_by ? `<br><span class="sent-by">${esc(sentByText(list.sent_by))}</span>` : ""}</p>`;
   $("results-order").innerHTML = orderHtml(out);
   $("results-send").classList.toggle("hidden", !(canSend && !ADMIN_USER));
