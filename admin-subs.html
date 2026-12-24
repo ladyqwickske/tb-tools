@@ -158,7 +158,7 @@
     <div id="codes"></div>
 
     <h2>A week extra for subscribers</h2>
-    <p class="sub">Their next bill moves 7 days later. A package that ends anyway (a trial, or cancelled) gets 7 more days after its end. Everyone gets it once. Give it to one person first and look at that subscription in Stripe before you give it to the rest.</p>
+    <p class="sub">Their next bill moves 7 days later. A package that ends anyway (a trial, or cancelled) gets 7 more days after its end. Who has only Auto-Crypt or the Battle Calculator also gets All-In for 7 days, starting when you give it. Everyone gets it once. Give it to one person first and look at that subscription in Stripe before you give it to the rest.</p>
     <div class="msg hidden" id="extend-status"></div>
     <div class="filter-row"><button class="btn approve" id="extend-all" type="button">Give everyone the week</button></div>
     <div id="extend-rows"></div>
@@ -321,7 +321,7 @@
         : p.way === "stripe" ? `Next bill ${date(p.ends_at)} → ${date(p.ends_at + GIFT_DAYS * 86400)}`
         : `Ends ${date(p.ends_at)} → ${date(p.ends_at + GIFT_DAYS * 86400)}`;
       return `<div class="card"><div class="who"><div class="tb">${esc(personName(p.email))}</div><div class="email">${esc(p.email)}</div>
-        <div class="extra">${esc(what)}</div>${p.error ? `<div class="msg error">${esc(p.error)}</div>` : ""}</div>
+        <div class="extra">${esc(what)}${p.all_in_until ? ` · All-In until ${esc(date(p.all_in_until))}` : p.all_in && canGive(p) ? ` · plus ${GIFT_DAYS} days All-In from now` : ""}</div>${p.error ? `<div class="msg error">${esc(p.error)}</div>` : ""}</div>
         ${canGive(p) ? `<div class="actions"><button class="btn approve" data-give="${i}" type="button">Give the week</button></div>` : ""}</div>`;
     }).join("") || `<p class="empty">Nobody has a running package.</p>`;
     $("extend-rows").querySelectorAll("[data-give]").forEach((b) => b.addEventListener("click", () => give([giftPeople[+b.dataset.give]])));
