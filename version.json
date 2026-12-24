@@ -1,7 +1,7 @@
 {
   "version": "2.1.0",
   "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.1.0/TB-Tools-2.1.0.zip",
-  "release_notes": "TB-Tools 2.1.0: a TB Tools menu on top of the game (Chrome mode): start a crypt run, train a list, write to the game, read a report or the march screen, and clean up fallen troops without leaving the game. Fallen troops: revive everything, or delete what you choose; you see the list and the cost first. Troop training also works in the game's new version. Manual lists with your own troop counts, and training for up to 50 attacks. CP runs: the best stack against Corax IX or Smiter IX. The game uses your own screen size while you play. Reading a report is more reliable, and closing the app is quicker.",
+  "release_notes": "TB-Tools 2.1.0: a TB Tools menu on top of the game (Chrome mode): start a crypt run, train a list, write to the game, read a report or the march screen, and clean up fallen troops without leaving the game. Fallen troops: revive everything, or delete what you choose; you see the list and the cost first. Troop training also works in the game's new version. Manual lists with your own troop counts, and training for up to 50 attacks. The game uses your own screen size while you play. Reading a report is more reliable, and closing the app is quicker.",
   "published_at": "2026-12-24",
   "required": false,
   "android": {
