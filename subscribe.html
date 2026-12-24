@@ -250,7 +250,7 @@
     cursor: pointer;
   }
   .consent-label a { color: var(--gold-bright); }
-  button.cta-primary {
+  button.cta-primary, a.cta-primary {
     width: 100%;
     margin-top: 26px;
     padding: 13px;
@@ -405,6 +405,19 @@
 
         <!-- 2026-09-23: cCc clan members -- free Battle Calculator, 50% off Auto-Crypt. -->
         <div id="ccc-box" class="ccc-box" style="display:none;"></div>
+
+        <!-- 2026-12-24: a gift code (a free week, no checkout); subscribe.html?code=... fills it in. -->
+        <div id="gift-box" class="ccc-box">
+          <div class="consent-row">
+            <input type="checkbox" id="gift-use" />
+            <label for="gift-use" class="consent-label"><strong>I have a code for a free week</strong></label>
+          </div>
+          <div id="gift-row" style="display:none; margin: 10px 0 0 25px;">
+            <label for="gift-code">Your code</label>
+            <input type="text" id="gift-code" autocomplete="off" maxlength="30" />
+            <p class="ccc-hint" style="margin-left:0;">Everything in TB-Tools for free, from the moment you claim it. No payment needed, and it stops by itself. Had a trial before? You can still use a code.</p>
+          </div>
+        </div>
 
         <div id="purchase-fields">
           <label>Choose a tool package</label>
@@ -634,6 +647,7 @@
   //             (approval later adds the discount to the live subscription);
   // else     -> "I'm a cCc member" checkbox that turns this form into a
   //             free membership request (no checkout at all).
+  let giftMode = false;  // true while "I have a code" is ticked
   let cccMode = false;   // true while the "request membership" checkbox is ticked
   let cccTrialMode = false; // approved member with the free trial still available
   let cccStatus = null;
@@ -655,7 +669,7 @@
     note.textContent = cccTrialNow()
       ? `First ${cccTrialDays} days free (your one free trial), then your 50% cCc discount applies to the plan you pick.`
       : "Your 50% cCc discount is applied automatically at checkout.";
-    if (!cccMode) {
+    if (!cccMode && !giftMode) {
       document.getElementById("continue-btn").textContent = cccTrialNow() ? "Start free trial" : "Continue to checkout";
       document.getElementById("continue-btn-paypal").textContent = cccTrialNow() ? "Start free trial with PayPal" : "Pay with PayPal";
     }
@@ -753,15 +767,69 @@
       document.getElementById("ccc-clan").addEventListener("change", updateContinueEnabled);
       const cb = document.getElementById("ccc-request");
       cb.addEventListener("change", () => setCccMode(cb.checked));
-      if (location.hash === "#ccc") { cb.checked = true; setCccMode(true); }
+      if (location.hash === "#ccc" && !giftMode) { cb.checked = true; setCccMode(true); }
     }
-    box.style.display = "block";
+    cccBoxFilled = true;
+    if (!giftMode) box.style.display = "block";
   }
+  let cccBoxFilled = false;
 
   const escHtml = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  function setGiftMode(on) {
+    giftMode = on;
+    if (on && cccMode) {
+      const cb = document.getElementById("ccc-request");
+      if (cb) cb.checked = false;
+      setCccMode(false);
+    }
+    document.getElementById("gift-row").style.display = on ? "block" : "none";
+    document.getElementById("ccc-box").style.display = !on && cccBoxFilled ? "block" : "none";
+    document.getElementById("purchase-fields").style.display = on ? "none" : "block";
+    document.getElementById("or-divider").style.display = on ? "none" : "";
+    document.getElementById("continue-btn-paypal").style.display = on ? "none" : "";
+    document.getElementById("continue-btn").textContent = on ? "Claim my free week" : (cccTrialNow() ? "Start free trial" : "Continue to checkout");
+    updateContinueEnabled();
+  }
+
+  async function claimGift() {
+    const errorEl = document.getElementById("register-error");
+    errorEl.style.display = "none";
+    const name = document.getElementById("display-name").value.trim();
+    const tbUsername = document.getElementById("tb-username").value.trim();
+    const btn = document.getElementById("continue-btn");
+    const post = async (path, extra) => {
+      const res = await fetch(WORKER_BASE_URL + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_token: currentIdToken, ...extra }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.detail || body.error || `Request failed (${res.status})`);
+      return body;
+    };
+    btn.disabled = true;
+    btn.textContent = "Claiming...";
+    try {
+      if (!name || !tbUsername) throw new Error("Please fill in both your name and your Total Battle username.");
+      await post("/register", { name, tb_username: tbUsername, terms_accepted: true, withdrawal_waived: true });
+      const got = await post("/gift/claim", { code: document.getElementById("gift-code").value });
+      const ends = new Date(got.ends_at * 1000).toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+      document.getElementById("step-register").innerHTML = `
+        <div class="signed-in-as">Signed in as ${escHtml(currentEmail)}</div>
+        <div class="ccc-done"><strong>Your free week has started!</strong><br>You can use everything in TB-Tools until <strong>${escHtml(ends)}</strong>. Sign in to the app with this Google account. If the app is already open, close it and start it again.<br><br>Nothing is charged, and it stops by itself.</div>
+        <a class="cta-primary" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;margin-top:18px;" href="index.html#download">Download the app</a>`;
+    } catch (err) {
+      errorEl.textContent = err.message || "Something went wrong. Please try again.";
+      errorEl.style.display = "block";
+      btn.textContent = "Claim my free week";
+      updateContinueEnabled();
+    }
+  }
+
   function setCccMode(on) {
     cccMode = on;
+    document.getElementById("gift-box").style.display = on ? "none" : "block";
     const clanRow = document.getElementById("ccc-clan-row");
     if (clanRow) clanRow.style.display = on ? "block" : "none";
     document.getElementById("purchase-fields").style.display = on ? "none" : "block";
@@ -826,7 +894,8 @@
     const agreedTerms = document.getElementById("agree-terms").checked;
     const agreedWithdrawal = document.getElementById("agree-withdrawal").checked;
     const clanEl = document.getElementById("ccc-clan");
-    const ready = cccMode ? (agreedTerms && !!(clanEl && clanEl.value)) : (agreedTerms && agreedWithdrawal);
+    const code = document.getElementById("gift-code");
+    const ready = giftMode ? (agreedTerms && agreedWithdrawal && !!code.value.trim()) : cccMode ? (agreedTerms && !!(clanEl && clanEl.value)) : (agreedTerms && agreedWithdrawal);
     document.getElementById("continue-btn").disabled = !ready;
     document.getElementById("continue-btn-paypal").disabled = !ready;
   }
@@ -834,6 +903,15 @@
   window.onload = function () {
     renderTiers();
     renderPlans();
+    const giftUse = document.getElementById("gift-use");
+    giftUse.addEventListener("change", () => setGiftMode(giftUse.checked));
+    document.getElementById("gift-code").addEventListener("input", updateContinueEnabled);
+    const linkCode = new URLSearchParams(location.search).get("code");
+    if (linkCode) {
+      document.getElementById("gift-code").value = linkCode;
+      giftUse.checked = true;
+      setGiftMode(true);
+    }
     document.getElementById("agree-terms").addEventListener("change", updateContinueEnabled);
     document.getElementById("agree-withdrawal").addEventListener("change", updateContinueEnabled);
     TBSession.start({
@@ -916,6 +994,7 @@
   }
 
   document.getElementById("continue-btn").addEventListener("click", () => {
+    if (giftMode) { claimGift(); return; }
     if (cccMode) { sendCccRequest(); return; }
     const btn = document.getElementById("continue-btn");
     const paypalBtn = document.getElementById("continue-btn-paypal");

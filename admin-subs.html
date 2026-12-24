@@ -59,7 +59,7 @@
   .actions { display: flex; gap: 6px; flex-wrap: wrap; }
   form.add { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: end; }
   form.add label { font-family: var(--utility); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); display: grid; gap: 4px; }
-  input[type="text"], input[type="email"] { padding: 9px 11px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink); font-family: var(--body); font-size: 0.94rem; width: 100%; }
+  input[type="text"], input[type="email"], input[type="date"], input[type="number"] { color-scheme: dark; padding: 9px 11px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink); font-family: var(--body); font-size: 0.94rem; width: 100%; }
   #g_id_signin_container { margin: 12px 0; }
   .empty { color: var(--ink-dim); font-style: italic; padding: 10px 0; }
   .counts { font-family: var(--utility); font-size: 0.74rem; letter-spacing: 0.06em; color: var(--ink-dim); white-space: nowrap; }
@@ -144,6 +144,24 @@
         <tbody id="rows"></tbody>
       </table>
     </div>
+
+    <h2>Code for a free week</h2>
+    <p class="sub">Anyone without a running package can claim it on the Subscribe page: All-In, once per account, also after an earlier trial. It stops by itself.</p>
+    <div class="msg hidden" id="gift-status"></div>
+    <form class="add" id="code-form">
+      <label>Code <input type="text" id="code" value="XMAS2026" maxlength="30" required /></label>
+      <label>Last day to claim <input type="date" id="code-until" required /></label>
+      <label>Free days <input type="number" id="code-days" value="7" min="1" max="31" required /></label>
+      <label>At most (people) <input type="number" id="code-max" value="200" min="1" max="100000" required /></label>
+      <button class="btn approve" type="submit">Save code</button>
+    </form>
+    <div id="codes"></div>
+
+    <h2>A week extra for subscribers</h2>
+    <p class="sub">Their next bill moves 7 days later. A package that ends anyway (a trial, or cancelled) gets 7 more days after its end. Everyone gets it once. Give it to one person first and look at that subscription in Stripe before you give it to the rest.</p>
+    <div class="msg hidden" id="extend-status"></div>
+    <div class="filter-row"><button class="btn approve" id="extend-all" type="button">Give everyone the week</button></div>
+    <div id="extend-rows"></div>
   </section>
 </main>
 <script>
@@ -259,6 +277,100 @@
     }
   }
 
+  // ── gifts (2026-12-24) ──
+  const GIFT = "christmas-2026";   // the week for subscribers: once per account under this name
+  const GIFT_DAYS = 7;
+  let giftPeople = [];
+
+  function say(id, text, kind) {
+    $(id).textContent = text;
+    $(id).className = "msg" + (kind ? " " + kind : "");
+  }
+  const canGive = (p) => !p.given && (p.way === "stripe" || p.way === "access");
+  const personName = (email) => { const s = subs.find((x) => x.email === email); return s ? nameOf(s) : email; };
+
+  async function loadGifts() {
+    try {
+      const r = await api("/admin/gifts/list", { gift: GIFT });
+      const now = Date.now() / 1000;
+      $("codes").innerHTML = r.codes.map((c) => `
+        <div class="card"><div class="who">
+          <div class="tb">${esc(c.code)} <span class="chip ${c.claim_until > now ? "active" : "ended"}">${c.claim_until > now ? "Open" : "Closed"}</span></div>
+          <div class="extra">${c.days} days · claimed ${c.claimed} of ${c.max_claims} · last day ${esc(date(c.claim_until - 1))}</div>
+          <div class="email">https://tb-tools.ccc-hq.com/subscribe.html?code=${esc(encodeURIComponent(c.code))}</div>
+        </div>${c.claim_until > now ? `<div class="actions"><button class="btn revoke" data-stop="${esc(c.code)}" type="button">Stop this code</button></div>` : ""}</div>`).join("");
+      $("codes").querySelectorAll("[data-stop]").forEach((b) => b.addEventListener("click", () => {
+        const c = r.codes.find((x) => x.code === b.dataset.stop);
+        saveCode({ ...c, claim_until: Math.floor(Date.now() / 1000) }, "stopped. Weeks already claimed run on.");
+      }));
+      giftPeople = r.people;
+      renderExtend();
+    } catch (err) {
+      say("gift-status", err.message, "error");
+      $("extend-all").disabled = true;
+    }
+  }
+
+  function renderExtend() {
+    const left = giftPeople.filter(canGive).length;
+    $("extend-all").textContent = left ? `Give everyone the week (${left} to go)` : "Everyone has the week";
+    $("extend-all").disabled = !left;
+    $("extend-rows").innerHTML = giftPeople.map((p, i) => {
+      const what = p.given ? `Given: ${date(p.given.starts_at)} → ${date(p.given.ends_at)}`
+        : p.way === "past_due" ? "Payment due: not until it's paid"
+        : p.way === "stripe" ? `Next bill ${date(p.ends_at)} → ${date(p.ends_at + GIFT_DAYS * 86400)}`
+        : `Ends ${date(p.ends_at)} → ${date(p.ends_at + GIFT_DAYS * 86400)}`;
+      return `<div class="card"><div class="who"><div class="tb">${esc(personName(p.email))}</div><div class="email">${esc(p.email)}</div>
+        <div class="extra">${esc(what)}</div>${p.error ? `<div class="msg error">${esc(p.error)}</div>` : ""}</div>
+        ${canGive(p) ? `<div class="actions"><button class="btn approve" data-give="${i}" type="button">Give the week</button></div>` : ""}</div>`;
+    }).join("") || `<p class="empty">Nobody has a running package.</p>`;
+    $("extend-rows").querySelectorAll("[data-give]").forEach((b) => b.addEventListener("click", () => give([giftPeople[+b.dataset.give]])));
+  }
+
+  async function give(people) {
+    document.querySelectorAll("#extend-all, [data-give]").forEach((b) => { b.disabled = true; });
+    let ok = 0, failed = 0;
+    for (const p of people) {
+      say("extend-status", `Giving the week: ${ok + failed + 1} of ${people.length}…`);
+      try {
+        await api("/admin/gifts/extend", { gift: GIFT, days: GIFT_DAYS, email: p.email });
+        delete p.error;
+        ok += 1;
+      } catch (err) {
+        p.error = err.message;
+        failed += 1;
+      }
+    }
+    const errors = new Map(giftPeople.filter((p) => p.error).map((p) => [p.email, p.error]));
+    await load();
+    await loadGifts();
+    giftPeople.forEach((p) => { if (errors.has(p.email) && !p.given) p.error = errors.get(p.email); });
+    renderExtend();
+    say("extend-status", `Given to ${ok}.` + (failed ? ` ${failed} didn't work, see below; you can try those again.` : ""), failed ? "error" : "");
+  }
+
+  async function saveCode(c, done) {
+    try {
+      const r = await api("/admin/gifts/code", { code: c.code, days: c.days, claim_until: c.claim_until, max_claims: c.max_claims });
+      say("gift-status", `${r.code}: ${done}`);
+      await loadGifts();
+    } catch (err) {
+      say("gift-status", err.message, "error");
+    }
+  }
+
+  $("code-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const [y, m, d] = $("code-until").value.split("-").map(Number);
+    // To the end of that day, on this computer's clock.
+    saveCode({ code: $("code").value, days: +$("code-days").value, max_claims: +$("code-max").value,
+      claim_until: Math.floor(new Date(y, m - 1, d + 1).getTime() / 1000) }, "saved. Share the link below.");
+  });
+  $("extend-all").addEventListener("click", () => {
+    const people = giftPeople.filter(canGive);
+    if (confirm(`Give ${people.length} people 7 days extra? This can't be undone here.`)) give(people);
+  });
+
   $("filters").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-f]");
     if (!b) return;
@@ -288,7 +400,7 @@
         if (info && info.refresh) return;
         $("g_id_signin_container").classList.add("hidden");
         status("Loading…");
-        load();
+        load().then(loadGifts);
       },
     });
   };

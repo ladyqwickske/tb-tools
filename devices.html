@@ -390,7 +390,7 @@
   }
 
   // 2026-09-23: cCc membership status + link to the online list viewer.
-  function renderExtrasPanel(entitlements, ccc) {
+  function renderExtrasPanel(entitlements, ccc, gift) {
     const panel = document.getElementById("extras-panel");
     const cccLabel = {
       approved: ["cCc member", "status-active"],
@@ -400,6 +400,16 @@
     }[ccc];
     const hasCalc = entitlements.includes("battlecalc");
     let html = "";
+    if (gift) {
+      const tier = { all_in: "All-In", autocrypt: "Auto-Crypt", battlecalc: "Battle Calculator" }[gift.tier] || gift.tier;
+      const later = gift.starts_at * 1000 > Date.now();
+      html += `
+        <div class="sub-row">
+          <span class="sub-label">Gift: free ${escapeHtml(tier)}</span>
+          <span class="sub-value status-active">${later ? `${formatDate(gift.starts_at)} – ` : "until "}${formatDate(gift.ends_at)}</span>
+        </div>
+        <p class="sub-note">It stops by itself and nothing is charged.</p>`;
+    }
     if (cccLabel) {
       html += `
         <div class="sub-row">
@@ -467,10 +477,10 @@
         return;
       }
       if (!res.ok) throw new Error(`Could not load account (${res.status})`);
-      const { devices, subscription, entitlements, ccc } = await res.json();
+      const { devices, subscription, entitlements, ccc, gift } = await res.json();
 
       renderSubscriptionPanel(subscription);
-      renderExtrasPanel(entitlements || [], ccc || null);
+      renderExtrasPanel(entitlements || [], ccc || null, gift || null);
 
       if (!devices || devices.length === 0) {
         emptyEl.style.display = "block";
