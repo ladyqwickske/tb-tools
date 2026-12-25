@@ -513,6 +513,7 @@
     let q;
     try {
       q = await planCall("preview", { tier: option.tier, plan: option.plan });
+      if (typeof q.pay_page !== "boolean") throw new Error("Changing your plan isn't possible right now. Try again later."); // an older Worker
     } catch (err) {
       return planError(err.message);
     }
