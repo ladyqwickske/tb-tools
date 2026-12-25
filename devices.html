@@ -500,6 +500,13 @@
       showQuote(info.options[+box.querySelector("input[name=new-plan]:checked").value]));
   }
 
+  function planNote(text) {
+    const note = document.createElement("p");
+    note.className = "sub-note";
+    note.textContent = text;
+    document.getElementById("subscription-panel").prepend(note);
+  }
+
   async function showQuote(option) {
     const box = document.getElementById("plan-box");
     box.innerHTML = `<p class="sub-note">Working out the amount…</p>`;
@@ -513,20 +520,18 @@
       <div class="sub-row"><span class="sub-label">New plan</span><span class="sub-value">${escapeHtml(planName(option))}</span></div>
       <div class="sub-row"><span class="sub-label">You pay today</span><span class="sub-value status-active">${money(q.due, q.currency)}</span></div>
       <div class="sub-row"><span class="sub-label">Next bill</span><span class="sub-value">${money(q.next_amount, q.currency)} on ${escapeHtml(formatDate(q.next_at))}</span></div>
-      <p class="sub-note">${q.due > 0 ? "What's left of the time you already paid for has been taken off. Your saved payment method is charged when you confirm." : "The new plan starts right away. Nothing is charged until your next bill."} The next bill repeats until you cancel.</p>
-      <button class="manage-btn" id="plan-go">${q.due > 0 ? `Confirm and pay ${money(q.due, q.currency)}` : "Confirm"}</button>
+      <p class="sub-note">${q.pay_page ? "This is the difference between the two plans for the rest of the time you already paid for. You pay it on Stripe's payment page, and your new plan starts right after." : q.due > 0 ? "What's left of the time you already paid for has been taken off. Your saved payment method is charged when you confirm." : "The new plan starts right away. Nothing is charged until your next bill."} The next bill repeats until you cancel.</p>
+      <button class="manage-btn" id="plan-go">${q.pay_page ? `Pay ${money(q.due, q.currency)}` : q.due > 0 ? `Confirm and pay ${money(q.due, q.currency)}` : "Confirm"}</button>
       <button class="manage-btn" id="plan-back">Back</button>`;
     document.getElementById("plan-back").addEventListener("click", showPlans);
     document.getElementById("plan-go").addEventListener("click", async (e) => {
       e.target.disabled = document.getElementById("plan-back").disabled = true;
       e.target.textContent = "One moment…";
       try {
-        await planCall("change", { tier: option.tier, plan: option.plan, at: q.at, due: q.due });
+        const done = await planCall("change", { tier: option.tier, plan: option.plan, at: q.at, due: q.due });
+        if (done.url) { window.location.href = done.url; return; }
         await loadAccount();
-        const note = document.createElement("p");
-        note.className = "sub-note";
-        note.textContent = `Done: you now have ${planName(option)}. Restart TB Tools to use it.`;
-        document.getElementById("subscription-panel").prepend(note);
+        planNote(`Done: you now have ${planName(option)}. Restart TB Tools to use it.`);
       } catch (err) {
         planError(err.message);
       }
@@ -636,7 +641,11 @@
     currentIdToken = token;
     if (info && info.refresh) return;
     document.getElementById("account-section").style.display = "block";
-    loadAccount();
+    const paid = new URLSearchParams(location.search).get("plan") === "paid"; // back from Stripe's payment page
+    if (paid) history.replaceState(null, "", location.pathname);
+    loadAccount().then(() => {
+      if (paid) planNote("Thank you! Your new plan starts within a minute. Restart TB Tools after that.");
+    });
   }
 
   window.onload = function () {
