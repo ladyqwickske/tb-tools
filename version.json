@@ -2,20 +2,20 @@
   "version": "2.1.0",
   "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.1.0/TB-Tools-2.1.0.zip",
   "release_notes": "TB-Tools 2.1.0: a TB Tools menu on top of the game (Chrome mode): start a crypt run, train a list, write to the game, read a report or the march screen, and clean up fallen troops without leaving the game. Fallen troops: revive everything, or delete what you choose; you see the list and the cost first, or turn on Fast Clean up to skip that. Troop training also works in the game's new version. Manual lists with your own troop counts, and training for up to 50 attacks. The game uses your own screen size while you play. Reading a report is more reliable, and closing the app is quicker.",
-  "published_at": "2026-12-24",
+  "published_at": "2026-12-25",
   "required": false,
   "android": {
     "version": "2.1.0",
     "version_code": 59,
     "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-android-2.1.0/TB-Tools-2.1.0.apk",
     "release_notes": "TB Tools 2.1.0: a TB Tools menu on top of the game: start a crypt run, train a list, write to the game, read a report or the march screen, and change the game account without leaving the game. Clean up fallen troops: revive everything, or delete what you choose; you see the list and the cost first, or turn on Fast Clean up to skip that. Manual lists with your own troop counts, and training for up to 50 attacks. A new look in the website's colours.\n\nTB Tools 2.0.5: a list now belongs to one registration -- lists shared by several registrations are split into one per registration (\"Push (Hero)\", \"Push (Hercules)\"), and \"Copy to registration…\" in the list editor copies a list to another one. Results, Reverse and the list editor all show the registration and list you picked. The account's highest tier can be changed in the list editor. The troops to train scroll in their own box, so all of them show.",
-    "published_at": "2026-12-24",
+    "published_at": "2026-12-25",
     "required": false
   },
   "mac": {
-    "version": "2.0.5",
-    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.5/TB-Tools-mac-2.0.5-arm64.zip",
-    "download_url_intel": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.0.5/TB-Tools-mac-2.0.5-x86_64.zip",
-    "published_at": "2026-12-19"
+    "version": "2.1.0",
+    "download_url": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.1.0/TB-Tools-mac-2.1.0-arm64.zip",
+    "download_url_intel": "https://github.com/ladyqwickske/tb-tools/releases/download/tb-tools-2.1.0/TB-Tools-mac-2.1.0-x86_64.zip",
+    "published_at": "2026-12-25"
   }
 }
