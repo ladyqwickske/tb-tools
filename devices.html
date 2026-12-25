@@ -152,6 +152,12 @@
     margin-top: 8px;
     font-style: italic;
   }
+  .plan-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--panel-line); }
+  .plan-box label { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; cursor: pointer; font-size: 0.92rem; }
+  .plan-box label .price { margin-left: auto; text-align: right; color: var(--gold-bright); white-space: nowrap; }
+  .plan-box label s { color: var(--ink-dim); font-size: 0.8rem; margin-right: 6px; }
+  .plan-box .sub-note { text-align: left; }
+  .plan-box .error { display: block; }
   .device-list { list-style: none; margin: 0; padding: 0; }
   .device-row {
     display: flex;
@@ -282,6 +288,8 @@
     trial_14: "14-Day Trial",
   };
 
+  const TIER_LABELS = { all_in: "All-In", autocrypt: "Auto-Crypt", battlecalc: "Battle Calculator" };
+
   function formatLastSeen(ms) {
     if (!ms) return "never";
     const diffMs = Date.now() - ms;
@@ -355,9 +363,12 @@
           <span class="sub-value status-past_due">${escapeHtml(ends)}</span>
         </div>
         <button class="manage-btn" id="manage-btn">Add payment method</button>
+        <button class="manage-btn" id="plan-btn">Change plan</button>
+        <div class="plan-box" id="plan-box" hidden></div>
         <p class="sub-note">After the trial your plan continues at 50% off — but only if a payment method is added before then. If not, Auto-Crypt stops at the end of the trial and nothing is charged.</p>
       `;
       document.getElementById("manage-btn").addEventListener("click", openBillingPortal);
+      document.getElementById("plan-btn").addEventListener("click", showPlans);
       return;
     }
 
@@ -378,6 +389,8 @@
         ? `<a class="manage-btn" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;" href="subscribe.html">Subscribe for uninterrupted access →</a>
            <p class="sub-note">Trials are one-time and don't renew — subscribe any time to keep going after this one ends.</p>`
         : `<button class="manage-btn" id="manage-btn">Manage subscription</button>
+           ${sub.status === "active" && !sub.cancel_at_period_end ? `<button class="manage-btn" id="plan-btn">Change plan</button>
+           <div class="plan-box" id="plan-box" hidden></div>` : ""}
            ${sub.status === "active" && sub.cancel_at_period_end
              ? `<p class="sub-note">You'll keep access until ${formatDate(sub.current_period_end)}, then it won't renew.</p>`
              : ""}`
@@ -386,6 +399,8 @@
 
     if (!isTrial) {
       document.getElementById("manage-btn").addEventListener("click", openBillingPortal);
+      const planBtn = document.getElementById("plan-btn");
+      if (planBtn) planBtn.addEventListener("click", showPlans);
     }
   }
 
@@ -417,7 +432,7 @@
           <span class="sub-value ${cccLabel[1]}">${cccLabel[0]}</span>
         </div>`;
       if (ccc === "approved") {
-        html += `<p class="sub-note">Battle Calculator free · Auto-Crypt 50% off</p>`;
+        html += `<p class="sub-note">Battle Calculator free · every package 50% off</p>`;
         // 2026-10-16: the free Auto-Crypt trial has to be claimed; it doesn't start on approval.
         if (!entitlements.includes("autocrypt")) {
           html += `<p class="sub-note">No Auto-Crypt yet? Your free 7-day trial isn't started automatically — <a href="subscribe.html">claim it on the Subscribe page</a>.</p>`;
@@ -433,6 +448,89 @@
     }
     panel.innerHTML = html;
     panel.style.display = "block";
+  }
+
+  // ── Change plan (2026-12-25): a bigger package or a longer period. Not in
+  // Stripe's own page: that one doesn't give the cCc discount for the new package.
+  const money = (cents, currency) => new Intl.NumberFormat(undefined, { style: "currency", currency: (currency || "eur").toUpperCase() }).format(cents / 100);
+  const planName = (o) => `${TIER_LABELS[o.tier] || o.tier} · ${PLAN_LABELS[o.plan] || o.plan}`;
+
+  async function planCall(what, payload) {
+    const res = await fetch(`${WORKER_BASE_URL}/plan/${what}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_token: currentIdToken, ...payload }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail || (res.status === 401 ? "Please sign in again." : "Changing your plan isn't possible right now. Try again later."));
+    return body;
+  }
+
+  function planError(message) {
+    const box = document.getElementById("plan-box");
+    box.innerHTML = `<div class="error">${escapeHtml(message)}</div>
+      <button class="manage-btn" id="plan-back">Back</button>`;
+    document.getElementById("plan-back").addEventListener("click", showPlans);
+  }
+
+  async function showPlans() {
+    const box = document.getElementById("plan-box");
+    document.getElementById("plan-btn").hidden = true;
+    box.hidden = false;
+    box.innerHTML = `<p class="sub-note">Loading…</p>`;
+    let info;
+    try {
+      info = await planCall("options");
+    } catch (err) {
+      return planError(err.message);
+    }
+    const cancelNote = `<p class="sub-note">Want a smaller package or a shorter period? Cancel under Manage subscription, and subscribe again when your current time ends.</p>`;
+    if (!info.options.length) {
+      box.innerHTML = `<p class="sub-note">You already have ${escapeHtml(planName(info))}, the biggest plan there is.</p>${cancelNote}`;
+      return;
+    }
+    box.innerHTML = `<div class="sub-label">You have ${escapeHtml(planName(info))}. Change to:</div>
+      ${info.options.map((o, i) => `<label><input type="radio" name="new-plan" value="${i}"${i ? "" : " checked"} />
+        <span>${escapeHtml(planName(o))}</span>
+        <span class="price">${o.amount < o.full_amount ? `<s>${money(o.full_amount, o.currency)}</s>` : ""}${money(o.amount, o.currency)}</span></label>`).join("")}
+      ${info.ccc ? `<p class="sub-note">Your 50% cCc discount is included.</p>` : ""}
+      <button class="manage-btn" id="plan-next">See what you pay today</button>
+      ${cancelNote}`;
+    document.getElementById("plan-next").addEventListener("click", () =>
+      showQuote(info.options[+box.querySelector("input[name=new-plan]:checked").value]));
+  }
+
+  async function showQuote(option) {
+    const box = document.getElementById("plan-box");
+    box.innerHTML = `<p class="sub-note">Working out the amount…</p>`;
+    let q;
+    try {
+      q = await planCall("preview", { tier: option.tier, plan: option.plan });
+    } catch (err) {
+      return planError(err.message);
+    }
+    box.innerHTML = `
+      <div class="sub-row"><span class="sub-label">New plan</span><span class="sub-value">${escapeHtml(planName(option))}</span></div>
+      <div class="sub-row"><span class="sub-label">You pay today</span><span class="sub-value status-active">${money(q.due, q.currency)}</span></div>
+      <div class="sub-row"><span class="sub-label">Next bill</span><span class="sub-value">${money(q.next_amount, q.currency)} on ${escapeHtml(formatDate(q.next_at))}</span></div>
+      <p class="sub-note">${q.due > 0 ? "What's left of the time you already paid for has been taken off. Your saved payment method is charged when you confirm." : "The new plan starts right away. Nothing is charged until your next bill."} The next bill repeats until you cancel.</p>
+      <button class="manage-btn" id="plan-go">${q.due > 0 ? `Confirm and pay ${money(q.due, q.currency)}` : "Confirm"}</button>
+      <button class="manage-btn" id="plan-back">Back</button>`;
+    document.getElementById("plan-back").addEventListener("click", showPlans);
+    document.getElementById("plan-go").addEventListener("click", async (e) => {
+      e.target.disabled = document.getElementById("plan-back").disabled = true;
+      e.target.textContent = "One moment…";
+      try {
+        await planCall("change", { tier: option.tier, plan: option.plan, at: q.at, due: q.due });
+        await loadAccount();
+        const note = document.createElement("p");
+        note.className = "sub-note";
+        note.textContent = `Done: you now have ${planName(option)}. Restart TB Tools to use it.`;
+        document.getElementById("subscription-panel").prepend(note);
+      } catch (err) {
+        planError(err.message);
+      }
+    });
   }
 
   async function openBillingPortal() {
