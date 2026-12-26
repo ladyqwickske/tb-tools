@@ -683,12 +683,14 @@
       clanToggle(c, "voltron_import", "Tournament import", "Game data tournament import", !ready.import, last("import")) +
       clanToggle(c, "voltron_growth", "Growth import", "Game data growth import (hero, troop, captain levels, the clan list)", false, last("growth")) +
       clanToggle(c, "voltron_calendar", "Calendar sync", "Game calendar sync", !ready.calendar, last("calendar")) +
-      '<span class="toggle">In-game tournaments' +
-        '<span class="note">' + (c.journalOn ? (q.includes("journal") ? "⏳ waiting" : d.journal ? "last " + esc(d.journal) : "not run yet") : "not set up on the PC") + "</span>" +
-        (c.journalLast ? '<span class="note">· ' + fmt(c.journalLast.at) + " — " + esc(c.journalLast.text) + "</span>" : "") +
-      "</span>" +
+      // its own switch (a PC that knows journal_import); an older PC: only how it went
+      ("journal_import" in c
+        ? clanToggle(c, "journal_import", "In-game tournaments", "In-game tournament import (results read from the game journal, every day at the Voltron hour). Switched here it decides on its own, also over the box in the app on the PC; ↺ goes back to the PC's own setting. Run import now still works while it is off", false, last("journal"))
+        : '<span class="toggle" title="Update the chesttracker on the PC to switch this here">In-game tournaments' +
+          '<span class="note">' + (c.journalOn ? (q.includes("journal") ? "⏳ waiting" : d.journal ? "last " + esc(d.journal) : "not run yet") : "not set up on the PC") + "</span></span>") +
       "</div>" +
-      '<div class="fgrid sepline">' +
+      (c.journalLast ? '<div class="sub-line">In-game tournaments, last run: ' + fmt(c.journalLast.at) + " — " + esc(c.journalLast.text) + "</div>" : "") +
+      '<div class="fgrid sepline">' + 
         '<div class="field">Run an import ' +
         '<select id="vKind" title="Which import">' + kinds.map(([v, l]) => '<option value="' + v + '"' + (v === ui.vKind ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" +
         '<button class="btn primary small" id="vRun" data-clan="' + attr(c.name) + '">🛰 Run import now</button>' +
