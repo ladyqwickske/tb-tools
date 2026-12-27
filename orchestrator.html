@@ -808,6 +808,7 @@
       '<div class="actionrow">' +
         b("start", "📌 START marker", "Post the START marker in the tower channel now (for the towers event starting at today's reset, or the one running now)") +
         b("check", "🔄 Read now", "Read the tower channel now, as the timer does, and save the registrations: a CHECK marker first when Markers is on, then read back to the previous CHECK marker (without markers: from the event's start)") +
+        postBtn(c, rc, on && !old, q) +
       "</div>" +
       foldHtml("towadv:" + c.name, "More reads", "", '<div class="actionrow">' +
         b("read", "📜 Full read", "Read the tower channel from the event's start and save the registrations: everything is read again, so OCR corrections and reader fixes count for every message (a CHECK marker first when Markers is on). Takes longer. After the event (up to two days): reads the event that ended and sends its FINAL report.") +
@@ -816,6 +817,19 @@
       "</div>") +
       misreadsHtml(c) +
     "</div>";
+  }
+
+  // 📣 the last tower report (6 h, 3 h, last call, FINAL) posted again in the report channel: after
+  // renaming the channel, or when posting failed. Needs a report channel and a report made.
+  function postBtn(c, rc, usable, q) {
+    if (c.towersReport === undefined) return "";      // an older chesttracker on the PC
+    const r = c.towersReport || {}, have = !!r.at;
+    const why = !rc ? "Set a report channel first (Settings)" : !have ? "No tower report made yet"
+      : "Post the last tower report (" + (r.label || "") + ", " + fmt(r.at) + ") in '" + rc + "' again" +
+        (r.posted === false ? " — it wasn't posted then" : "");
+    return '<button class="btn small" data-tower="post" data-clan="' + attr(c.name) + '" title="' + attr(why) + '"' +
+      (usable && rc && have ? "" : " disabled") + ">📣 Post report again" + (r.posted === false && have ? " ⚠" : "") +
+      (q.includes("post") ? ' <span class="q">⏳</span>' : "") + "</button>";
   }
 
   // The last tower read's misreads (a Vault whose name matched no member): ✓ sets one aside — a
@@ -1053,6 +1067,7 @@
     if (t.dataset.tower) {
       const what = t.dataset.tower, name = t.dataset.clan;
       if (what === "start" && !confirm("Post the START marker in " + name + "'s tower channel now?\n\nThe PC opens the game and types it in the channel (for the towers event starting at today's reset, or the one running now).")) return;
+      if (what === "post" && !confirm("Post " + name + "'s last tower report in the game's report channel again?\n\nThe PC opens the game with the clan's account and posts it.")) return;
       send({ command: "towers-" + what, clan: name });
       return;
     }
