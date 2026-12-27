@@ -68,6 +68,11 @@
   .btn.small { padding: 4px 8px; font-size: 0.64rem; }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn .q { color: var(--gold-bright); }
+  .misreads { margin-top: 10px; font-size: 0.85rem; }
+  .misreads .mrow { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-top: 1px solid var(--panel-line); }
+  .misreads .mrow .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .misreads .mrow .when { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+  .misreads .mhead { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; color: var(--gold-bright); }
   input[type="text"], input[type="email"], input[type="number"], input[type="datetime-local"], select {
     padding: 4px 8px; background: var(--void); border: 1px solid var(--panel-line); border-radius: 2px; color: var(--ink);
     font-family: var(--body); font-size: 0.9rem; }
@@ -809,6 +814,32 @@
         b("test", "🧪 Test read", "A test read: the PC reads the tower channel (the running towers event, else the last 24 hours) and e-mails what it read. Nothing is saved, no marker is posted.") +
         b("rematch", "🔤 Match names again", "Apply the OCR corrections to the names read so far, without opening the game: the members that now match get their 1. The result is e-mailed.") +
       "</div>") +
+      misreadsHtml(c) +
+    "</div>";
+  }
+
+  // The last tower read's misreads (a Vault whose name matched no member): ✓ sets one aside — a
+  // Vault posted in the wrong channel, by someone of another clan… — so it isn't reported again;
+  // ↩ puts it back. A misread of a member's name: add an OCR correction instead.
+  const ackPending = new Map();   // clan + key → when clicked: ⏳ until the PC's next status
+
+  function misreadsHtml(c) {
+    const m = c.towersMisreads;
+    if (!m || !m.eventKey) return "";
+    const items = m.items || [], acked = m.acked || [];
+    if (!items.length && !acked.length) return "";
+    const since = Date.parse((data && data.statusAt) || "") || 0;
+    const pend = (k) => { const at = ackPending.get(c.name + "\u0000" + k); return !!at && since < at; };
+    const row = (x, undo) => '<div class="mrow"><span class="when">' + esc(x.time || "--:--") + '</span><span class="who"><b>' + esc(x.name) + "</b> · " + esc(x.vault) + "</span>" +
+      '<button class="btn small" data-' + (undo ? "tower-unack" : "tower-ack") + '="' + attr(x.key) + '" data-clan="' + attr(c.name) + '"' + (pend(x.key) ? " disabled" : "") +
+      ' title="' + attr(undo ? "Back among the misreads" : "Not a member's registration (e.g. posted in the wrong channel): set it aside, it isn't reported again") + '">' +
+      (pend(x.key) ? "⏳" : (undo ? "↩ Undo" : "✓ Acknowledge")) + "</button></div>";
+    return '<div class="misreads">' +
+      (items.length ? '<div class="mhead">⚠ ' + items.length + " misread" + (items.length > 1 ? "s" : "") + " · " + esc(m.event || "") +
+        (items.length > 1 ? ' <button class="btn small" data-tower-ack="*" data-clan="' + attr(c.name) + '"' + (pend("*") ? " disabled" : "") + ">" + (pend("*") ? "⏳" : "✓ Acknowledge all") + "</button>" : "") +
+        info("A Vault whose name matched no member. A member's name read wrong: add an OCR correction, then 🔤 Match names again. Not a member's registration (posted in the wrong channel, someone of another clan): ✓ Acknowledge — it is set aside and not reported again, also on the next reads.") + "</div>" +
+        items.map(x => row(x, false)).join("") : "") +
+      (acked.length ? foldHtml("towack:" + c.name, "Acknowledged (" + acked.length + ")", "", acked.map(x => row(x, true)).join("")) : "") +
     "</div>";
   }
 
@@ -1023,6 +1054,14 @@
       const what = t.dataset.tower, name = t.dataset.clan;
       if (what === "start" && !confirm("Post the START marker in " + name + "'s tower channel now?\n\nThe PC opens the game and types it in the channel (for the towers event starting at today's reset, or the one running now).")) return;
       send({ command: "towers-" + what, clan: name });
+      return;
+    }
+    if (t.dataset.towerAck !== undefined || t.dataset.towerUnack !== undefined) {
+      const undo = t.dataset.towerUnack !== undefined, key = undo ? t.dataset.towerUnack : t.dataset.towerAck, name = t.dataset.clan;
+      if (key === "*" && !confirm("Acknowledge every misread of " + name + "'s last tower read? They are set aside and not reported again.")) return;
+      const id = name + "\u0000" + key;
+      ackPending.set(id, Date.now());
+      send({ command: undo ? "towers-unack" : "towers-ack", clan: name, event: key });
       return;
     }
     if (t.dataset.reset) {
