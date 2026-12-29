@@ -293,8 +293,8 @@
       const owner = usage.people.find((p) => p.email === email);
       const devicesOf = owner ? owner.devices : [];
       const currentDevs = devicesOf.filter(isActiveDevice), oldDevs = devicesOf.filter((d) => !isActiveDevice(d));
-      const devTable = (list) => `<table class="days"><thead><tr><th>Name</th><th>Device ID</th><th>First seen</th><th>Last seen</th><th>Check-ins</th><th>Version</th><th>Status</th></tr></thead><tbody>${list.map((d) => `
-          <tr><td>${esc(d.device_name || "unnamed computer")}</td><td class="mono" title="${esc(d.device_id)}">${esc(String(d.device_id || "").slice(0, 8))}…</td><td class="date">${esc(when(d.first_seen))}</td><td class="date">${esc(when(d.last_seen))}</td><td class="num">${d.checkins || "—"}</td><td>${d.app_version ? "v" + esc(d.app_version) : "—"}</td><td>${d.registered === null ? `<span class="chip no" title="Grandfathered account: no device limit, so computers aren't registered">no limit</span>` : d.registered ? `<span class="chip reg">registered</span>` : `<span class="chip gone">not registered</span>`}</td></tr>`).join("")}</tbody></table>`;
+      const devTable = (list) => `<table class="days"><thead><tr><th>Name</th><th>Device ID</th><th>First seen</th><th>Last seen</th><th>Check-ins</th><th>Version</th><th>Status</th><th></th></tr></thead><tbody>${list.map((d) => `
+          <tr><td>${esc(d.device_name || "unnamed computer")}</td><td class="mono" title="${esc(d.device_id)}">${esc(String(d.device_id || "").slice(0, 8))}…</td><td class="date">${esc(when(d.first_seen))}</td><td class="date">${esc(when(d.last_seen))}</td><td class="num">${d.checkins || "—"}</td><td>${d.app_version ? "v" + esc(d.app_version) : "—"}</td><td>${d.registered === null ? `<span class="chip no" title="Grandfathered account: no device limit, so computers aren't registered">no limit</span>` : d.registered ? `<span class="chip reg">registered</span>` : `<span class="chip gone">not registered</span>`}</td><td>${d.registered ? `<button type="button" class="btn deny rmdev" data-email="${esc(email)}" data-device="${esc(d.device_id)}" data-name="${esc(d.device_name || "unnamed computer")}" title="Remove this computer for them, as their own Remove button on My Account does: it stops counting toward their device limit and its lists leave the website. The app on that computer registers again at its next check-in if there's room.">Remove</button>` : ""}</td></tr>`).join("")}</tbody></table>`;
       r.refused = r.refused || []; // older Worker without the refused list
       const cells = [];
       const today = new Date();
@@ -364,6 +364,26 @@
     renderUsage();
   });
   $("usage-search").addEventListener("input", renderUsage);
+  // Remove a member's computer for them (2026-12-29): as their own Remove on My Account
+  $("usage-rows").addEventListener("click", async (e) => {
+    const b = e.target.closest("button.rmdev");
+    if (!b) return;
+    e.stopPropagation();
+    const { email, device, name } = b.dataset;
+    if (!confirm(`Remove "${name}" from ${email}'s computers?\n\nIt stops counting toward their device limit, and its lists leave the website.`)) return;
+    b.disabled = true;
+    b.textContent = "Removing…";
+    try {
+      await api("/admin/devices/remove", { email, device_id: device });
+      const p = usage && usage.people.find((x) => x.email === email);
+      if (p) p.devices.forEach((d) => { if (d.device_id === device) d.registered = false; });
+      renderUsage();
+    } catch (err) {
+      b.disabled = false;
+      b.textContent = "Remove";
+      alert(err.message === "The Worker doesn't have app usage yet: deploy the latest worker.js." ? "The Worker can't remove computers yet: deploy the latest worker.js." : err.message);
+    }
+  });
   $("usage-rows").addEventListener("click", (e) => {
     const tr = e.target.closest("tr.person");
     if (!tr) return;
