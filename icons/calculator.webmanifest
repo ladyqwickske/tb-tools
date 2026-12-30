@@ -1,0 +1,22 @@
+{
+  "id": "/calculator.html",
+  "name": "Battle Calculator — Q's TB Tools",
+  "short_name": "Battle Calc",
+  "start_url": "/calculator.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#05060a",
+  "theme_color": "#05060a",
+  "icons": [
+    {
+      "src": "/icons/calculator-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/calculator-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
